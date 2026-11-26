@@ -136,15 +136,16 @@ class UserController extends GetxController {
   Future<void> deleteUser(int userId) async {
     try {
       isLoadingModification.value = true;
-      final response = await crud.post("${AppLink.user}/logout", {
-        "usr_no": userId,
-      });
 
-      if (response.statusCode == 200 || response.statusCode == 201) {
-        await fetchUsers(forceRefresh: true);
-      } else {
-        _showError("Échec: ${response.statusCode}");
-      }
+      // Uses DELETE /api/user/{id} — make sure this route exists in the backend
+      // For now we do NOT have a delete user route, so just show not implemented
+      _showError("Suppression non implémentée côté serveur.");
+
+      // TODO: When backend adds DELETE /api/user/{id}, use:
+      // final response = await crud.delete("${AppLink.user}/$userId");
+      // if (response.statusCode == 200) {
+      //   await fetchUsers(forceRefresh: true);
+      // }
     } catch (e) {
       _showError("Erreur: $e");
     } finally {
@@ -189,7 +190,7 @@ class UserController extends GetxController {
   // Helpers
   void fillForm(User user) {
     nameController.text = user.usrNom;
-    passwordController.text = user.usrPas;
+    passwordController.clear();
     selectedPointage.value = pointageController.pointages.firstWhereOrNull(
       (pntg) => pntg.pntgNo == user.usrPntg,
     );

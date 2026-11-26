@@ -1,10 +1,15 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 
 class Crud {
+  // Injected at build time: flutter run --dart-define-from-file=config/env.json
+  // config/env.json is gitignored; see config/env.example.json.
+  static const String _apiKey = String.fromEnvironment('API_KEY');
+
   // Cache for internet connectivity check
   bool? _lastInternetCheckResult;
   DateTime? _lastInternetCheckTime;
@@ -20,10 +25,7 @@ class Crud {
         var response = await http
             .post(
               Uri.parse(linkurl),
-              headers: {
-                'Content-Type': 'application/json',
-                'Accept': 'application/json',
-              },
+              headers: {'Content-Type': 'application/json', 'Accept': 'application/json', 'X-API-KEY': _apiKey},
               body: jsonEncode(data),
             )
             .timeout(_requestTimeout);
@@ -31,10 +33,7 @@ class Crud {
         print("POST Request URL: $linkurl");
         print("Status Code: ${response.statusCode}");
 
-        return Response(
-          statusCode: response.statusCode,
-          body: jsonDecode(response.body),
-        );
+        return Response(statusCode: response.statusCode, body: jsonDecode(response.body));
       } on TimeoutException {
         print("Request timeout for: $linkurl");
         throw Exception('Request timeout');
@@ -55,20 +54,14 @@ class Crud {
         var response = await http
             .get(
               Uri.parse(linkurl),
-              headers: {
-                'Content-Type': 'application/json',
-                'Accept': 'application/json',
-              },
+              headers: {'Content-Type': 'application/json', 'Accept': 'application/json', 'X-API-KEY': _apiKey},
             )
             .timeout(_requestTimeout);
 
         print("GET Request URL: $linkurl");
         print("Status Code: ${response.statusCode}");
 
-        return Response(
-          statusCode: response.statusCode,
-          body: jsonDecode(response.body),
-        );
+        return Response(statusCode: response.statusCode, body: jsonDecode(response.body));
       } on TimeoutException {
         print("Request timeout for: $linkurl");
         throw Exception('Request timeout');
@@ -125,10 +118,7 @@ class Crud {
         var response = await http
             .delete(
               Uri.parse(linkurl),
-              headers: {
-                'Content-Type': 'application/json',
-                'Accept': 'application/json',
-              },
+              headers: {'Content-Type': 'application/json', 'Accept': 'application/json', 'X-API-KEY': _apiKey},
             )
             .timeout(_requestTimeout);
 
@@ -136,10 +126,7 @@ class Crud {
         print("Status Code: ${response.statusCode}");
         print("Response Body: ${response.body}");
 
-        return Response(
-          statusCode: response.statusCode,
-          body: jsonDecode(response.body),
-        );
+        return Response(statusCode: response.statusCode, body: jsonDecode(response.body));
       } on TimeoutException {
         print("Request timeout for: $linkurl");
         throw Exception('Request timeout');
@@ -158,14 +145,12 @@ class Crud {
     if (await checkInternet()) {
       var uri = Uri.parse(linkurl);
       var request = http.MultipartRequest('POST', uri);
+      request.headers['X-API-KEY'] = _apiKey;
+      request.headers['Accept'] = 'application/json';
 
       // Attach the file
       request.files.add(
-        await http.MultipartFile.fromPath(
-          'file',
-          file.path,
-          filename: file.path.split('/').last,
-        ),
+        await http.MultipartFile.fromPath('file', file.path, filename: file.path.split(RegExp(r'[/\\]')).last),
       );
 
       try {
@@ -176,10 +161,7 @@ class Crud {
         print("Status Code: ${response.statusCode}");
         print("Response Body: ${response.body}");
 
-        return Response(
-          statusCode: response.statusCode,
-          body: jsonDecode(response.body),
-        );
+        return Response(statusCode: response.statusCode, body: jsonDecode(response.body));
       } on TimeoutException {
         print("Request timeout for: $linkurl");
         throw Exception('Request timeout');
@@ -198,19 +180,15 @@ class Crud {
     // Return cached result if still valid
     if (_lastInternetCheckResult != null &&
         _lastInternetCheckTime != null &&
-        DateTime.now().difference(_lastInternetCheckTime!) <
-            _internetCheckCacheDuration) {
+        DateTime.now().difference(_lastInternetCheckTime!) < _internetCheckCacheDuration) {
       return _lastInternetCheckResult!;
     }
 
     try {
       // Use a faster, more reliable check with timeout
-      var result = await InternetAddress.lookup(
-        "google.com",
-      ).timeout(const Duration(seconds: 3));
+      var result = await InternetAddress.lookup("google.com").timeout(const Duration(seconds: 3));
 
-      _lastInternetCheckResult =
-          result.isNotEmpty && result[0].rawAddress.isNotEmpty;
+      _lastInternetCheckResult = result.isNotEmpty && result[0].rawAddress.isNotEmpty;
       _lastInternetCheckTime = DateTime.now();
 
       return _lastInternetCheckResult!;

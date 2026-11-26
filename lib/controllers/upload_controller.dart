@@ -48,7 +48,7 @@ class UploadController extends GetxController {
 
   /// Handle dropped file from drag and drop
   void handleDroppedFile(String filePath) {
-    final fileName = filePath.split('/').last;
+    final fileName = filePath.split(RegExp(r'[/\\]')).last;
     final extension = fileName.split('.').last.toLowerCase();
 
     if (extension == 'csv') {
