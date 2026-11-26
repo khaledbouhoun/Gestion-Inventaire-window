@@ -5,6 +5,7 @@ import 'package:invontaire_win/class/crud.dart';
 import 'package:invontaire_win/constant/linkapi.dart';
 import 'package:invontaire_win/model/product.dart';
 import 'package:invontaire_win/model/productimport.dart';
+import 'package:invontaire_win/functions/app_snackbar.dart';
 
 class UploadController extends GetxController {
   // Observable state variables
@@ -65,9 +66,8 @@ class UploadController extends GetxController {
   /// Show error message
   void _showError(String message) {
     statusMessage.value = message;
-    // Only show snackbar if there's a navigation context available
-    if (Get.isDialogOpen == false && Get.context != null) {
-      Get.snackbar(
+    if (Get.isDialogOpen != true) {
+      showAppSnackbar(
         'Error',
         message,
         snackPosition: SnackPosition.BOTTOM,

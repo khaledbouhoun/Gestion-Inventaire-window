@@ -14,6 +14,7 @@ import 'package:invontaire_win/controllers/user_controller.dart';
 import 'package:invontaire_win/controllers/gestqr_controller.dart';
 import 'package:invontaire_win/controllers/home_controller.dart';
 import 'package:invontaire_win/view/home.dart';
+import 'package:invontaire_win/functions/app_snackbar.dart';
 
 // --- 1. MyServices (Async Dependency) ---
 class MyServices extends GetxService {
@@ -68,6 +69,7 @@ class MyApp extends StatelessWidget {
       title: 'Inventaire App',
       debugShowCheckedModeBanner: false,
       initialBinding: InitialBinding(),
+      scaffoldMessengerKey: rootScaffoldMessengerKey,
       home: HomePage(),
       theme:  AppTheme.lightTheme,
     );

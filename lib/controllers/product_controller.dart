@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:invontaire_win/class/crud.dart';
 import 'package:invontaire_win/constant/linkapi.dart';
 import 'package:invontaire_win/model/product.dart';
+import 'package:invontaire_win/functions/app_snackbar.dart';
 
 class ProductController extends GetxController {
   final Crud crud = Get.find<Crud>();
@@ -69,13 +70,13 @@ class ProductController extends GetxController {
           // Update pagination info
           totalProducts.value = responseBody['total'] ?? 0;
         } else {
-          Get.snackbar('Erreur', 'Format de réponse invalide', snackPosition: SnackPosition.BOTTOM);
+          showAppSnackbar('Erreur', 'Format de réponse invalide', snackPosition: SnackPosition.BOTTOM);
         }
       } else {
-        Get.snackbar('Erreur', 'Impossible de charger les produits (${response.statusCode})', snackPosition: SnackPosition.BOTTOM);
+        showAppSnackbar('Erreur', 'Impossible de charger les produits (${response.statusCode})', snackPosition: SnackPosition.BOTTOM);
       }
     } catch (e) {
-      Get.snackbar('Erreur', 'Erreur lors du chargement: $e', snackPosition: SnackPosition.BOTTOM);
+      showAppSnackbar('Erreur', 'Erreur lors du chargement: $e', snackPosition: SnackPosition.BOTTOM);
     } finally {
       isLoading.value = false;
       isLoadingMore.value = false;
@@ -122,7 +123,7 @@ class ProductController extends GetxController {
     } catch (e) {
       // On error, fallback to local filtering
       searchResults.value = [];
-      Get.snackbar('Erreur', 'Erreur lors de la recherche (local fallback): $e', snackPosition: SnackPosition.BOTTOM);
+      showAppSnackbar('Erreur', 'Erreur lors de la recherche (local fallback): $e', snackPosition: SnackPosition.BOTTOM);
     } finally {
       hasSearched.value = true;
       // If searchResults is empty, show an empty list (so UI can show "Aucun résultat").
@@ -149,12 +150,12 @@ class ProductController extends GetxController {
 
       if (response.statusCode == 200 || response.statusCode == 204) {
         products.removeWhere((p) => p.prdNo == prdNo);
-        Get.snackbar('Succès', 'Produit supprimé avec succès', snackPosition: SnackPosition.BOTTOM);
+        showAppSnackbar('Succès', 'Produit supprimé avec succès', snackPosition: SnackPosition.BOTTOM);
       } else {
-        Get.snackbar('Erreur', 'Impossible de supprimer le produit', snackPosition: SnackPosition.BOTTOM);
+        showAppSnackbar('Erreur', 'Impossible de supprimer le produit', snackPosition: SnackPosition.BOTTOM);
       }
     } catch (e) {
-      Get.snackbar('Erreur', 'Erreur lors de la suppression: $e', snackPosition: SnackPosition.BOTTOM);
+      showAppSnackbar('Erreur', 'Erreur lors de la suppression: $e', snackPosition: SnackPosition.BOTTOM);
     } finally {
       isLoading.value = false;
     }

@@ -7,6 +7,7 @@ import 'package:invontaire_win/model/user.dart';
 import 'package:invontaire_win/model/pointage.dart';
 import 'package:invontaire_win/controllers/lemplacement_controller.dart';
 import 'package:invontaire_win/controllers/pointage_controller.dart';
+import 'package:invontaire_win/functions/app_snackbar.dart';
 
 class UserController extends GetxController {
   final Crud crud = Get.find<Crud>();
@@ -238,5 +239,5 @@ class UserController extends GetxController {
   }
 
   void _showError(String msg) =>
-      Get.snackbar("Erreur", msg, backgroundColor: Colors.red.shade100);
+      showAppSnackbar("Erreur", msg, backgroundColor: Colors.red.shade100);
 }

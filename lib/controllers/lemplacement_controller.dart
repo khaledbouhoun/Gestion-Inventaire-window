@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:invontaire_win/class/crud.dart';
 import 'package:invontaire_win/constant/linkapi.dart';
 import 'package:invontaire_win/model/lemplacement.dart';
+import 'package:invontaire_win/functions/app_snackbar.dart';
 
 class LemplacementController extends GetxController {
   // Observable state variables
@@ -221,20 +222,10 @@ class LemplacementController extends GetxController {
 
   /// Show error message
   void _showError(String message) {
-    try {
-      // Only show snackbar if we have a navigator/context available
-      if (Get.isOverlaysClosed == false || Get.context != null) {
-        Get.snackbar(
-          '❌ Error',
-          message,
-          snackPosition: SnackPosition.BOTTOM,
-          duration: const Duration(seconds: 4),
-        );
-      } else {
-        print('❌ Error: $message');
-      }
-    } catch (e) {
-      print('Could not show error snackbar: $e');
-    }
+    showAppSnackbar(
+      '❌ Error',
+      message,
+      duration: const Duration(seconds: 4),
+    );
   }
 }
