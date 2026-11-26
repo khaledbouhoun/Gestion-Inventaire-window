@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:invontaire_win/constant/color.dart';
 import 'package:invontaire_win/controllers/upload_controller.dart';
+import 'package:invontaire_win/model/product.dart' show formatQte;
 
 class Upload extends StatelessWidget {
   const Upload({super.key});
@@ -619,8 +620,17 @@ class Upload extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        item.prdNom ?? "Produit inconnu",
+                      Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(text: item.prdNom ?? "Produit inconnu"),
+                            if (item.prdQte != null)
+                              TextSpan(
+                                text: " / Qte ${formatQte(item.prdQte!)}",
+                                style: const TextStyle(color: Colors.redAccent),
+                              ),
+                          ],
+                        ),
                         style: const TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: 14,

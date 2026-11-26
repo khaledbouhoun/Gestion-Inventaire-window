@@ -453,8 +453,13 @@ class _AnimatedProductCard extends StatelessWidget {
     );
     final match = endRegex.firstMatch(prdNom);
     if (match != null) {
+      // Legacy names carry "/ Qte X" at the end: strip it from the name.
       prdQty = match.group(1)!.trim();
       prdNom = prdNom.substring(0, match.start);
+    }
+    // Prefer the dedicated prd_qte column; the legacy suffix is only a fallback.
+    if (product.prdQte != null) {
+      prdQty = ' / Qte ${formatQte(product.prdQte!)}';
     }
 
     return Column(

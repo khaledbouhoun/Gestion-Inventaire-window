@@ -1,3 +1,5 @@
+import 'package:invontaire_win/model/product.dart';
+
 class ProductsImport {
   String? message;
   List<Reason>? success;
@@ -46,14 +48,16 @@ class Reason {
   String? status;
   String? prdNo;
   String? prdNom;
+  double? prdQte;
   String? reason;
 
-  Reason({this.status, this.prdNo, this.prdNom, this.reason});
+  Reason({this.status, this.prdNo, this.prdNom, this.prdQte, this.reason});
 
   Reason.fromJson(Map<String, dynamic> json) {
     status = json['status'];
     prdNo = json['prd_no'];
     prdNom = json['prd_nom'];
+    prdQte = parseQte(json['prd_qte']);
     reason = json['reason'];
   }
 
@@ -62,6 +66,7 @@ class Reason {
     data['status'] = status;
     data['prd_no'] = prdNo;
     data['prd_nom'] = prdNom;
+    data['prd_qte'] = prdQte;
     data['reason'] = reason;
     return data;
   }
