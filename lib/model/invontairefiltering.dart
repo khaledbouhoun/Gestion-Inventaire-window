@@ -35,8 +35,10 @@ class InvontaireFiltering {
     invFelLempNo = first.invLempNo;
     invFelLempNom = first.invLempNom;
 
-    invFelListInvP1 = invontaires.where((x) => x.invPntgNo == 1).toList();
-    invFelListInvP2 = invontaires.where((x) => x.invPntgNo == 2).toList();
+    invFelListInvP1 = invontaires.where((x) => x.invPntgNo == 1).toList()
+      ..sort((a, b) => a.invUsrNom!.compareTo(b.invUsrNom!));
+    invFelListInvP2 = invontaires.where((x) => x.invPntgNo == 2).toList()
+      ..sort((a, b) => a.invUsrNom!.compareTo(b.invUsrNom!));
 
     invFelP1 = _sum(invFelListInvP1);
     invFelP2 = _sum(invFelListInvP2);

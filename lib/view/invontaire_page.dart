@@ -30,33 +30,28 @@ class InvontairePage extends GetView<InvontaireController> {
           ),
         ],
       ),
-      body: GetBuilder<InvontaireController>(
-        init: InvontaireController(),
-        builder: (controller) {
-          return Column(
-            children: [
-              _buildModernTopBar(context, controller),
-              const SizedBox(height: 30),
-              Expanded(
-                child: Obx(() {
-                  if (controller.isLoading.value) {
-                    return const Center(child: CircularProgressIndicator());
-                  }
-                  if (controller.filteredList.isEmpty) {
-                    return _buildEmptyState();
-                  }
-                  return ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 80),
-                    itemCount: controller.filteredList.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 12),
-                    itemBuilder: (context, index) =>
-                        _buildSmartCard(controller.filteredList[index]),
-                  );
-                }),
-              ),
-            ],
-          );
-        },
+      body: Column(
+        children: [
+          _buildModernTopBar(context, controller),
+          const SizedBox(height: 30),
+          Expanded(
+            child: Obx(() {
+              if (controller.isLoading.value) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (controller.filteredList.isEmpty) {
+                return _buildEmptyState();
+              }
+              return ListView.separated(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 80),
+                itemCount: controller.filteredList.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 12),
+                itemBuilder: (context, index) =>
+                    _buildSmartCard(controller.filteredList[index]),
+              );
+            }),
+          ),
+        ],
       ),
       floatingActionButton: _buildExportAllToExcelFab(context),
     );

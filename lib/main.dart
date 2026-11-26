@@ -38,12 +38,12 @@ class InitialBinding extends Bindings {
     // Controllers
     Get.put(LemplacementController(), permanent: true);
     Get.put(PointageController(), permanent: true);
-    Get.lazyPut(() => UserController(), fenix: true);
-    Get.lazyPut(() => GestqrController(), fenix: true);
-    Get.lazyPut(() => ProductController(), fenix: true);
-    Get.lazyPut(() => InvontaireController(), fenix: true);
-    Get.lazyPut(() => UploadController(), fenix: true);
-    Get.lazyPut(() => InvontaireFilteringController(), fenix: true);
+    Get.put(UserController(), permanent: true);
+    Get.put(GestqrController(), permanent: true);
+    Get.put(ProductController(), permanent: true);
+    Get.put(InvontaireController(), permanent: true);
+    Get.put(UploadController(), permanent: true);
+    Get.put(InvontaireFilteringController(), permanent: true);
     Get.put(HomeController(), permanent: true);
   }
 }
@@ -69,7 +69,7 @@ class MyApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       initialBinding: InitialBinding(),
       home: HomePage(),
-      theme: AppTheme.lightTheme,
+      theme:  AppTheme.lightTheme,
     );
   }
 }

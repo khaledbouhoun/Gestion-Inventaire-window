@@ -100,7 +100,7 @@ class HomeController extends GetxController {
   }
 
   /// Handles navigation and triggers necessary data fetching when a tab is selected.
-  void switcher(int index) {
+  void switcher(int index) async {
     // 1. Update the index and animate to the new page
     selectedIndex.value = index;
     pageController.jumpToPage(index);
@@ -109,11 +109,12 @@ class HomeController extends GetxController {
     // Note: Controllers now have caching, so they won't refetch if data is fresh
     switch (index) {
       case 0: // Dashboard (InvontairePage)
-        // Only fetch if not already loaded (controller handles caching)
-        _invontaireController.fetchInvontaire();
+        if (_invontaireController.invontaires.isEmpty) {
+          await _invontaireController.fetchInvontaire();
+        }
         break;
       case 1: // Articles (GestqrPage)
-        _gestqrController.fetchGestqr();
+        await _gestqrController.fetchGestqr();
         break;
       case 2: // Upload (ProductPage)
         // ProductController has its own pagination logic
@@ -122,19 +123,18 @@ class HomeController extends GetxController {
         }
         break;
       case 3: // Users (UserPage)
-        _userController.fetchUsers();
+        await _userController.fetchUsers();
         break;
       case 4: // Locations (LemplacementPage)
-        print("Fetching lemplacements... from case 4");
-        _lemplacementController.fetchLemplacements();
+        await _lemplacementController.fetchLemplacements();
         break;
       case 5: // Pointages (PointagePage)
-        _pointageController.fetchPointages();
+        await _pointageController.fetchPointages();
         break;
       case 6: // Inventaire Filtering
-        // Controller will be initialized by GetBuilder in the page
-        // and will fetch data in onInit()
-        _invontaireFilteringController.fetchInvontaire();
+        await _invontaireFilteringController.fetchFilteringInvontaire(
+          reset: true,
+        );
         break;
     }
   }

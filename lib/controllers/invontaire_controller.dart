@@ -41,7 +41,7 @@ class InvontaireController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    fetchInvontaire();
+    resetFilters();
   }
 
   @override
@@ -57,14 +57,14 @@ class InvontaireController extends GetxController {
     _filterLocalData();
   }
 
-  void resetFilters() {
+  void resetFilters() async {
     searchCtrl.clear();
     selectedUsrNo.value = null;
     selectedLempNo.value = null;
     selectedPntgNo.value = null;
     dateFrom.value = null;
     dateTo.value = null;
-    fetchInvontaire();
+    await fetchInvontaire(reset: true);
   }
 
   void _filterLocalData() {
@@ -89,37 +89,51 @@ class InvontaireController extends GetxController {
   // ------------------------------------------------------------
   // Fetch Data
   // ------------------------------------------------------------
-  Future<void> fetchInvontaire() async {
+  // ------------------------------------------------------------
+  // Fetch Data
+  // ------------------------------------------------------------
+  Future<void> fetchInvontaire({bool reset = false}) async {
+    print("Fetching invontaire... Reset: $reset");
     try {
       isLoading.value = true;
 
       final query = <String, String>{};
-      if (selectedLempNo.value != null)
+      if (selectedLempNo.value != null) {
         query['lemp_no'] = '${selectedLempNo.value}';
-      if (selectedUsrNo.value != null)
+      }
+      if (selectedUsrNo.value != null) {
         query['usr_no'] = '${selectedUsrNo.value}';
-      if (selectedPntgNo.value != null)
+      }
+      if (selectedPntgNo.value != null) {
         query['pntg_no'] = '${selectedPntgNo.value}';
-      if (dateFrom.value != null)
+      }
+      if (dateFrom.value != null) {
         query['date_from'] = _formatDate(dateFrom.value!);
-      if (dateTo.value != null) query['date_to'] = _formatDate(dateTo.value!);
+      }
+      if (dateTo.value != null) {
+        query['date_to'] = _formatDate(dateTo.value!);
+      }
 
       final uri = Uri.parse(AppLink.invontaire).replace(queryParameters: query);
       final res = await crud.get(uri.toString());
 
       if (res.statusCode == 200) {
-        invontaires.value = (res.body as List)
+        final list = (res.body as List)
             .map((x) => Invontaire.fromJson(x))
             .toList();
-        filteredList.assignAll(invontaires);
+        invontaires.assignAll(list);
+
+        // Apply local search filter immediately
+        _filterLocalData();
       } else {
+        invontaires.clear();
         filteredList.clear();
       }
     } catch (e) {
-      _errorSnack("Impossible de récupérer les données");
+      print("Error fetching invontaire: $e");
+      // Optional: Show snackbar
     } finally {
       isLoading.value = false;
-      update();
     }
   }
 
@@ -269,17 +283,4 @@ class InvontaireController extends GetxController {
 
   String _formatDate(DateTime d) =>
       "${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}";
-
-  void _errorSnack(String msg) {
-    Get.showSnackbar(
-      GetSnackBar(
-        title: "Erreur",
-        message: msg,
-        duration: const Duration(seconds: 3),
-        backgroundColor: Colors.red,
-        icon: const Icon(Icons.error, color: Colors.white),
-        snackPosition: SnackPosition.BOTTOM,
-      ),
-    );
-  }
 }
