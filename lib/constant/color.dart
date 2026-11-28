@@ -1,29 +1,60 @@
 import 'package:flutter/material.dart';
 
+/// Slate & cyan ERP palette.
+///
+/// The legacy names (`black`, `grey`, `primaryColor`, `redColor`,
+/// `secendcolor`, ...) are kept as aliases so existing call sites keep
+/// compiling; new UI code should use the semantic tokens.
 class AppColor {
-  // Neutral Colors
-  static const Color black = Color(0xFF1A1D1E);
-  static const Color grey = Color(0xFF9EA3AE);
-  static const Color grey2 = Color(0xFFE0E2E8);
-  static const Color white = Colors.white;
+  AppColor._();
 
-  // Backgrounds
-  static const Color background = Color(
-    0xFFF8F9FD,
-  ); // Slightly cooler, cleaner background
-  static const Color surface = Colors.white;
+  // --- Surfaces -----------------------------------------------------------
+  static const Color canvas = Color(0xFFF4F6FA);
+  static const Color surface = Color(0xFFFFFFFF);
+  static const Color surfaceMuted = Color(0xFFF8FAFC);
+  static const Color border = Color(0xFFE2E8F0);
+  static const Color borderStrong = Color(0xFFCBD5E1);
+  static const Color rowHover = Color(0xFFF1F5F9);
 
-  // Primary Brand Colors
-  static const Color primaryColor = Color.fromARGB(255, 31, 161, 201);
+  // --- Brand --------------------------------------------------------------
+  static const Color primary = Color(0xFF0EA5E9);
+  static const Color primaryDark = Color(0xFF1FA1C9);
+  static const Color primarySoft = Color(0xFFE0F2FE);
 
-  static const Color softelColor = Color(0xFF009EE0); // Lighter accent blue
+  // --- Slate text / sidebar ----------------------------------------------
+  static const Color slate900 = Color(0xFF0F172A);
+  static const Color slate800 = Color(0xFF1E293B);
+  static const Color slate700 = Color(0xFF334155);
+  static const Color slate500 = Color(0xFF64748B);
+  static const Color slate400 = Color(0xFF94A3B8);
 
-  // Functional Colors
-  static const Color redColor = Color(0xFFFF4D4F); // Modern error red
-  static const Color successColor = Color(0xFF22C55E); // Modern success green
-  static const Color warningColor = Color(0xFFF59E0B); // Modern warning amber
+  static const Color textPrimary = slate900;
+  static const Color textSecondary = slate500;
+  static const Color textMuted = slate400;
 
-  // Secondary/Accent
-  static const Color secendcolor = Color(0xFF0F172A); // Dark slate for contrast
-  static const Color thirdColor = Color(0xFFFFE4E6); // Light red background
+  // --- Semantic -----------------------------------------------------------
+  static const Color success = Color(0xFF16A34A);
+  static const Color successSoft = Color(0xFFDCFCE7);
+  static const Color warning = Color(0xFFD97706);
+  static const Color warningSoft = Color(0xFFFEF3C7);
+  static const Color danger = Color(0xFFDC2626);
+  static const Color dangerSoft = Color(0xFFFEE2E2);
+  static const Color info = Color(0xFF0284C7);
+  static const Color infoSoft = Color(0xFFE0F2FE);
+  static const Color neutral = Color(0xFF475569);
+  static const Color neutralSoft = Color(0xFFF1F5F9);
+
+  // --- Legacy aliases -----------------------------------------------------
+  static const Color black = slate900;
+  static const Color grey = slate400;
+  static const Color grey2 = border;
+  static const Color white = surface;
+  static const Color background = canvas;
+  static const Color primaryColor = primaryDark;
+  static const Color softelColor = primary;
+  static const Color redColor = danger;
+  static const Color successColor = success;
+  static const Color warningColor = warning;
+  static const Color secendcolor = slate900;
+  static const Color thirdColor = dangerSoft;
 }

@@ -1,706 +1,250 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:invontaire_win/constant/color.dart';
+import 'package:invontaire_win/constant/theme.dart';
 import 'package:invontaire_win/controllers/user_controller.dart';
+import 'package:invontaire_win/functions/app_snackbar.dart';
 import 'package:invontaire_win/model/lemplacement.dart';
 import 'package:invontaire_win/model/pointage.dart';
 import 'package:invontaire_win/model/user.dart';
+import 'package:invontaire_win/widgets/widgets.dart';
 
-class UserPage extends GetView<UserController> {
-  const UserPage({super.key});
+class UserPage extends StatelessWidget {
+  UserPage({super.key});
+
+  UserController get controller => Get.find<UserController>();
+
+  final TextEditingController _search = TextEditingController();
+  final RxString _query = ''.obs;
+
+  static const _columns = [
+    AppColumn('Utilisateur', flex: 2, minWidth: 200),
+    AppColumn.center('Pointage', width: 160),
+    AppColumn('Emplacement', flex: 2, minWidth: 160),
+    AppColumn.center('Statut', width: 110),
+    AppColumn.center('Actions', width: 110),
+  ];
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColor.background,
-      appBar: _buildAppBar(),
-      floatingActionButton: _buildFAB(context),
-      body: Obx(() {
-        if (controller.isLoading.value && controller.users.isEmpty) {
-          return Center(
-            child: CircularProgressIndicator(color: AppColor.primaryColor),
-          );
-        }
-
-        if (controller.users.isEmpty) {
-          return _buildEmptyState();
-        }
-
-        return ListView.builder(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
-          itemCount: controller.users.length,
-          itemBuilder: (context, index) {
-            final user = controller.users[index];
-            // Add simple entry animation
-            return _AnimatedUserCard(
-              user: user,
-              index: index,
-              controller: controller,
-              onEdit: (user) {
-                showUpdateUserDialog(user);
-              },
-              onDelete: (user) {
-                showDeleteDialog(user);
-              },
-            );
-          },
-        );
-      }),
-    );
-  }
-
-  // ---------------------------------------------------------------------------
-  // WIDGET BUILDERS
-  // ---------------------------------------------------------------------------
-
-  AppBar _buildAppBar() {
-    return AppBar(
-      toolbarHeight: 80,
-      title: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.2),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Icon(
-              Icons.person_rounded,
-              color: Colors.white,
-              size: 28,
-            ),
-          ),
-          const SizedBox(width: 16),
-          const Expanded(
-            child: Text(
-              "Utilisateurs",
-              style: TextStyle(
-                fontSize: 28,
-                fontWeight: FontWeight.bold,
-                color: Colors.white,
-              ),
-            ),
-          ),
-        ],
-      ),
-      centerTitle: true,
-      elevation: 0,
-      backgroundColor: AppColor.primaryColor,
-      actions: [
-        Container(
-          margin: const EdgeInsets.only(right: 16),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            shape: BoxShape.circle,
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.05),
-                blurRadius: 10,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          child: IconButton(
-            icon: Icon(Icons.refresh_rounded, color: AppColor.primaryColor),
-            onPressed: () =>
-                Get.find<UserController>().fetchUsers(forceRefresh: true),
-            tooltip: 'Actualiser la liste',
+    return Column(
+      children: [
+        Obx(() => AppPageHeader(
+              icon: Icons.group_outlined,
+              title: 'Utilisateurs',
+              subtitle: Text('${controller.users.length} agents de comptage'),
+              searchController: _search,
+              searchHint: 'Rechercher un utilisateur...',
+              onSearchChanged: (v) => _query.value = v.trim().toLowerCase(),
+              onRefresh: () => controller.fetchUsers(forceRefresh: true),
+              refreshing: controller.isLoading.value,
+              actions: [
+                ElevatedButton.icon(
+                  onPressed: () => _openForm(null),
+                  icon: const Icon(Icons.person_add_alt_1_outlined, size: 18),
+                  label: const Text('Nouvel utilisateur'),
+                ),
+              ],
+            )),
+        Expanded(
+          child: AppPageBody(
+            child: Obx(() {
+              final q = _query.value;
+              final items = controller.users.where((u) => q.isEmpty || u.usrNom.toLowerCase().contains(q)).toList();
+              // Touch the lists used for name lookups so the table refreshes when they load.
+              controller.lemplacementController.lemplacements.length;
+              controller.pointageController.pointages.length;
+              return AppDataTable(
+                columns: _columns,
+                rowCount: items.length,
+                rowHeight: 52,
+                loading: controller.isLoading.value || controller.isLoadingModification.value,
+                empty: AppEmptyState(
+                  icon: Icons.group_outlined,
+                  title: controller.users.isEmpty ? 'Aucun utilisateur' : 'Aucun résultat',
+                ),
+                footer: Text('${items.length} utilisateurs', style: AppText.muted),
+                onRowTap: (i) => _openForm(items[i]),
+                cellsBuilder: (context, i) {
+                  final u = items[i];
+                  final configured = u.usrPntg != null && u.usrLemp != null;
+                  return [
+                    Row(
+                      children: [
+                        CircleAvatar(
+                          radius: 15,
+                          backgroundColor: AppColor.primarySoft,
+                          child: Text(
+                            u.usrNom.isEmpty ? '?' : u.usrNom[0].toUpperCase(),
+                            style: const TextStyle(color: AppColor.primary, fontWeight: FontWeight.w700, fontSize: 13),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(u.usrNom, overflow: TextOverflow.ellipsis, style: AppText.bodyStrong),
+                              Text('ID ${u.usrNo ?? '—'}', style: AppText.muted.copyWith(fontSize: 11, fontFeatures: AppText.tabular)),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    AppStatusBadge(
+                      label: controller.getPointageName(u.usrPntg),
+                      tone: u.usrPntg == null ? AppTone.neutral : (u.usrPntg == 2 ? AppTone.info : AppTone.primary),
+                      icon: Icons.checklist_rtl_rounded,
+                    ),
+                    Row(
+                      children: [
+                        const Icon(Icons.place_outlined, size: 15, color: AppColor.textMuted),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(controller.getLemplacementName(u.usrLemp), overflow: TextOverflow.ellipsis, style: AppText.body),
+                        ),
+                      ],
+                    ),
+                    AppStatusBadge(
+                      label: configured ? 'Actif' : 'Incomplet',
+                      tone: configured ? AppTone.success : AppTone.warning,
+                      dot: true,
+                    ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        AppRowAction(icon: Icons.edit_outlined, tooltip: 'Modifier', onPressed: () => _openForm(u)),
+                        AppRowAction(
+                          icon: Icons.delete_outline_rounded,
+                          tooltip: 'Supprimer',
+                          color: AppColor.danger,
+                          onPressed: () => _confirmDelete(u),
+                        ),
+                      ],
+                    ),
+                  ];
+                },
+              );
+            }),
           ),
         ),
       ],
     );
   }
 
-  Widget _buildFAB(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        boxShadow: [
-          BoxShadow(
-            color: AppColor.primaryColor.withOpacity(0.3),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: FloatingActionButton.extended(
-        onPressed: () {
-          showCreateUserDialog();
-        },
-        backgroundColor: AppColor.primaryColor,
-        elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        icon: const Icon(Icons.person_add_rounded, color: Colors.white),
-        label: const Text(
-          'Ajouter',
-          style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildEmptyState() {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(Icons.groups_2_rounded, size: 80, color: Colors.grey.shade300),
-          const SizedBox(height: 16),
-          Text(
-            'Aucun utilisateur trouvé',
-            style: TextStyle(
-              fontSize: 18,
-              color: Colors.grey.shade600,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ---------------------------------------------------------------------------
-  // DIALOGS
-  // ---------------------------------------------------------------------------
-
-  // ---------------------------
-  // PUBLIC: Create User Dialog
-  // ---------------------------
-  void showCreateUserDialog() {
-    controller.clearForm(); // optional: clear fields
-    _showLemplacementFormDialog(null);
-  }
-
-  // ---------------------------
-  // PUBLIC: Update User Dialog
-  // ---------------------------
-  void showUpdateUserDialog(User user) {
-    _showLemplacementFormDialog(user);
-  }
-
-  void _showLemplacementFormDialog(User? user) {
-    // 1. Initialiser le contrôleur pour l'édition si un objet est passé
+  void _openForm(User? user) {
     if (user != null) {
-      // Appelle la méthode pour charger les données de user dans le TextField
-
       controller.fillForm(user);
+    } else {
+      controller.clearForm();
     }
+    final obscure = true.obs;
 
-    // 2. Utiliser Get.defaultDialog
-    Get.defaultDialog(
-      // Paramètres de style du dialogue
-      barrierDismissible: true, // Peut être fermé en cliquant à l'extérieur
-      radius: 24,
-      backgroundColor: Colors.white,
-
-      // Le 'title' est laissé vide pour utiliser un widget personnalisé pour le titre dans 'content'
-      // afin de contrôler finement le style et l'espacement.
-      title: "",
-      titlePadding: EdgeInsets.zero,
-
-      // Le contenu principal du dialogue (Titre + Formulaire)
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _buildTextField(
-              label: 'Nom d\'utilisateur',
-              icon: Icons.person_rounded,
-              ctrl: controller.nameController,
-              next: true,
-            ),
-            const SizedBox(height: 16),
-            _buildTextField(
-              label: 'Mot de passe',
-              icon: Icons.lock_rounded,
-              ctrl: controller.passwordController,
-              next: true,
-              obscure: true,
-            ),
-            const SizedBox(height: 16),
-            _buildPointageDropdown(),
-            const SizedBox(height: 16),
-            _buildLemplacementDropdown(),
-          ],
-        ),
-      ),
-
-      // Boutons d'action (Actions)
-      actions: [
-        TextButton(
-          onPressed: () => _safeClose(), // Close dialog safely
-          child: const Text(
-            'Annuler',
-            style: TextStyle(color: Colors.grey, fontWeight: FontWeight.w600),
-          ),
-        ),
-        Obx(
-          () => ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColor.primaryColor,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-              elevation: 0,
-            ),
-            onPressed: controller.isLoadingModification.value
-                ? null
-                : () {
-                    if (user != null) {
-                      // Modification avec l'ID de l'utilisateur
-                      controller.updateUser(user.usrNo!);
-                    } else {
-                      // Création
-                      controller.createUser();
-                    }
-                    _safeClose();
-                  },
-            child: controller.isLoadingModification.value
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                      color: Colors.white,
-                      strokeWidth: 2,
-                    ),
-                  )
-                : Text(
-                    controller.selectedLemplacement.value != null
-                        ? 'Enregistrer les modifications'
-                        : 'Créer',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  void showDeleteDialog(User user) {
-    Get.defaultDialog(
-      title: "",
-      titlePadding: EdgeInsets.zero,
-      contentPadding: const EdgeInsets.fromLTRB(20, 20, 20, 10),
-      radius: 18,
-
-      content: Column(
-        children: [
-          // Warning Icon
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: Colors.red.withOpacity(0.12),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.delete_outline,
-              size: 32,
-              color: Colors.red,
-            ),
-          ),
-
-          const SizedBox(height: 16),
-
-          // Title Text
-          const Text(
-            "Supprimér l'utilisateur",
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-              color: Colors.black87,
-            ),
-            textAlign: TextAlign.center,
-          ),
-
-          const SizedBox(height: 10),
-
-          // Message
-          Text(
-            " Êtes-vous sûr de vouloir supprimer\n  l'utilisateur ${user.usrNom} ?\nCette action est irréversible.",
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: Colors.black54,
-              height: 1.5,
-              fontSize: 15,
-            ),
-          ),
-
-          const SizedBox(height: 25),
-        ],
-      ),
-
-      // Buttons placed at bottom
-      actions: [
-        // Cancel Button
-        TextButton(
-          onPressed: () => _safeClose(),
-          style: TextButton.styleFrom(
-            foregroundColor: Colors.grey[700],
-            padding: const EdgeInsets.symmetric(horizontal: 25, vertical: 12),
-          ),
-          child: const Text(
-            "Annuler",
-            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-          ),
-        ),
-
-        // Delete Button
-        Obx(() {
-          return ElevatedButton(
-            onPressed: controller.isLoadingModification.value
-                ? null
-                : () {
-                    controller.deleteUser(user.usrNo!);
-                    _safeClose();
-                  },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColor.redColor,
-              padding: const EdgeInsets.symmetric(horizontal: 25, vertical: 12),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              elevation: 0,
-            ),
-            child: controller.isLoadingModification.value
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                      color: Colors.white,
-                      strokeWidth: 2,
-                    ),
-                  )
-                : const Text(
-                    "Supprimer",
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 15,
-                    ),
-                  ),
-          );
-        }),
-      ],
-    );
-  }
-
-  // Safely close dialogs/popups without triggering Get snackbar internals
-  void _safeClose() {
-    try {
-      if (Get.context != null) {
-        Navigator.of(Get.context!).pop();
+    Future<void> submit() async {
+      if (controller.nameController.text.trim().isEmpty ||
+          controller.selectedPointage.value == null ||
+          controller.selectedLemplacement.value == null) {
+        showAppSnackbar('Erreur', 'Nom, pointage et emplacement sont obligatoires.');
         return;
       }
-    } catch (_) {
-      // ignore
+      if (user != null) {
+        await controller.updateUser(user.usrNo!);
+      } else {
+        await controller.createUser();
+      }
+      // The controller clears the form on success.
+      if (controller.nameController.text.isEmpty && (Get.isDialogOpen ?? false)) Get.back();
     }
 
-    try {
-      Get.back();
-    } catch (_) {
-      // swallow to avoid crash if Get internals aren't ready
-    }
-  }
-
-  // ---------------------------------------------------------------------------
-  // INPUT HELPERS
-  // ---------------------------------------------------------------------------
-
-  Widget _buildTextField({
-    required String label,
-    required IconData icon,
-    required TextEditingController ctrl,
-    FocusNode? node,
-    bool next = false,
-    bool obscure = false,
-    bool isNumber = false,
-  }) {
-    return TextField(
-      controller: ctrl,
-      focusNode: node,
-      obscureText: obscure,
-      keyboardType: isNumber ? TextInputType.number : TextInputType.text,
-      textInputAction: next ? TextInputAction.next : TextInputAction.done,
-      decoration: InputDecoration(
-        labelText: label,
-        prefixIcon: Icon(icon, color: AppColor.primaryColor.withOpacity(0.6)),
-        filled: true,
-        fillColor: Colors.grey.shade50,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide.none,
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: AppColor.primaryColor, width: 1.5),
-        ),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 20,
-          vertical: 16,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildPointageDropdown() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      decoration: BoxDecoration(
-        color: Colors.grey.shade50,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Obx(
-        () => DropdownButtonFormField<Pointage>(
-          dropdownColor: Colors.white,
-          initialValue: controller.selectedPointage.value,
-          decoration: InputDecoration(
-            labelText: 'Pointage',
-            prefixIcon: Icon(
-              Icons.badge_rounded,
-              color: AppColor.primaryColor.withOpacity(0.6),
-            ),
-            border: InputBorder.none,
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 16,
-            ),
-          ),
-          items: controller.pointageController.pointages.map((pntg) {
-            return DropdownMenuItem(value: pntg, child: Text(pntg.pntgNom));
-          }).toList(),
-          onChanged: (val) => controller.selectedPointage.value = val,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildLemplacementDropdown() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      decoration: BoxDecoration(
-        color: Colors.grey.shade50,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Obx(
-        () => DropdownButtonFormField<Lemplacement>(
-          dropdownColor: Colors.white,
-          initialValue: controller.selectedLemplacement.value,
-          decoration: InputDecoration(
-            labelText: 'Lemplacement',
-            prefixIcon: Icon(
-              Icons.place_rounded,
-              color: AppColor.primaryColor.withOpacity(0.6),
-            ),
-            border: InputBorder.none,
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 16,
-            ),
-          ),
-          items: controller.lemplacementController.lemplacements.map((loc) {
-            return DropdownMenuItem(value: loc, child: Text(loc.lempNom));
-          }).toList(),
-          onChanged: (val) => controller.selectedLemplacement.value = val,
-        ),
-      ),
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
-// ANIMATED LIST ITEM WIDGET
-// ---------------------------------------------------------------------------
-
-class _AnimatedUserCard extends StatelessWidget {
-  final User user;
-  final int index;
-  final UserController controller;
-  final Function(User) onEdit;
-  final Function(User) onDelete;
-
-  const _AnimatedUserCard({
-    required this.user,
-    required this.index,
-    required this.controller,
-    required this.onEdit,
-    required this.onDelete,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    // Simple staggered entry animation using TweenAnimationBuilder
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1),
-      duration: Duration(milliseconds: 400 + (index * 100)), // Staggered delay
-      curve: Curves.easeOutQuad,
-      builder: (context, value, child) {
-        return Transform.translate(
-          offset: Offset(0, 50 * (1 - value)), // Slide up
-          child: Opacity(opacity: value, child: child),
-        );
-      },
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.03),
-              blurRadius: 12,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(20),
-            onTap: () => onEdit(user),
-            // Note: I will handle the OnTap in the Main ListView Builder to avoid context issues.
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                children: [
-                  _buildAvatar(),
-                  const SizedBox(width: 16),
-                  Expanded(child: _buildUserInfo()),
-                  if (user.usrPntg != null) _buildBadge(user.usrPntg!),
-                  _buildMoreMenu(context),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildAvatar() {
-    return Container(
-      width: 50,
-      height: 50,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            AppColor.primaryColor,
-            AppColor.primaryColor.withOpacity(0.7),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: AppColor.primaryColor.withOpacity(0.3),
-            blurRadius: 8,
-            offset: const Offset(0, 4),
-          ),
+    Get.dialog(
+      AppDialog(
+        title: user == null ? 'Nouvel utilisateur' : "Modifier l'utilisateur",
+        subtitle: user == null ? null : 'ID ${user.usrNo}',
+        icon: user == null ? Icons.person_add_alt_1_outlined : Icons.manage_accounts_outlined,
+        width: 480,
+        actions: [
+          OutlinedButton(onPressed: Get.back, child: const Text('Annuler')),
+          Obx(() => ElevatedButton(
+                onPressed: controller.isLoadingModification.value ? null : submit,
+                child: controller.isLoadingModification.value
+                    ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                    : Text(user == null ? 'Créer' : 'Enregistrer'),
+              )),
         ],
-      ),
-      child: Center(
-        child: Text(
-          user.usrNom.isNotEmpty ? user.usrNom[0].toUpperCase() : '?',
-          style: const TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
-            fontSize: 20,
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildUserInfo() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          user.usrNom,
-          style: const TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: 18,
-            color: Colors.black87,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Row(
+        child: Column(
           children: [
-            Icon(Icons.place_rounded, size: 14, color: Colors.grey.shade400),
-            const SizedBox(width: 4),
-            Flexible(
-              child: Text(
-                controller.getLemplacementName(user.usrLemp),
-                style: TextStyle(color: Colors.grey.shade500, fontSize: 14),
-                overflow: TextOverflow.ellipsis,
+            AppFormField(
+              label: "Nom d'utilisateur",
+              child: TextField(
+                controller: controller.nameController,
+                autofocus: true,
+                decoration: const InputDecoration(prefixIcon: Icon(Icons.person_outline_rounded, size: 18)),
               ),
+            ),
+            AppFormField(
+              label: user == null ? 'Mot de passe' : 'Mot de passe (laisser vide pour ne pas changer)',
+              child: Obx(() => TextField(
+                    controller: controller.passwordController,
+                    obscureText: obscure.value,
+                    decoration: InputDecoration(
+                      prefixIcon: const Icon(Icons.lock_outline_rounded, size: 18),
+                      suffixIcon: IconButton(
+                        icon: Icon(obscure.value ? Icons.visibility_outlined : Icons.visibility_off_outlined, size: 18),
+                        onPressed: obscure.toggle,
+                      ),
+                    ),
+                  )),
+            ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: AppFormField(
+                    label: 'Pointage',
+                    child: Obx(() => DropdownButtonFormField<Pointage>(
+                          initialValue: controller.selectedPointage.value,
+                          isExpanded: true,
+                          decoration: const InputDecoration(prefixIcon: Icon(Icons.checklist_rtl_rounded, size: 18)),
+                          hint: const Text('Choisir'),
+                          items: [
+                            for (final p in controller.pointageController.pointages)
+                              DropdownMenuItem(value: p, child: Text(p.pntgNom, overflow: TextOverflow.ellipsis)),
+                          ],
+                          onChanged: (v) => controller.selectedPointage.value = v,
+                        )),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: AppFormField(
+                    label: 'Emplacement',
+                    child: Obx(() => DropdownButtonFormField<Lemplacement>(
+                          initialValue: controller.selectedLemplacement.value,
+                          isExpanded: true,
+                          decoration: const InputDecoration(prefixIcon: Icon(Icons.place_outlined, size: 18)),
+                          hint: const Text('Choisir'),
+                          items: [
+                            for (final l in controller.lemplacementController.lemplacements)
+                              DropdownMenuItem(value: l, child: Text(l.lempNom, overflow: TextOverflow.ellipsis)),
+                          ],
+                          onChanged: (v) => controller.selectedLemplacement.value = v,
+                        )),
+                  ),
+                ),
+              ],
             ),
           ],
         ),
-      ],
-    );
-  }
-
-  Widget _buildBadge(int pointage) {
-    return Obx(
-      () => Container(
-        margin: const EdgeInsets.symmetric(horizontal: 8),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: AppColor.secendcolor.withOpacity(0.1),
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Text(
-          controller.getPointageName(pointage),
-          style: TextStyle(
-            color: AppColor.secendcolor,
-            fontWeight: FontWeight.bold,
-            fontSize: 14,
-          ),
-        ),
       ),
-    );
+    ).then((_) => controller.clearForm());
   }
 
-  Widget _buildMoreMenu(BuildContext context) {
-    return PopupMenuButton<String>(
-      icon: Icon(Icons.more_vert_rounded, color: Colors.grey.shade400),
-      color: Colors.white,
-      elevation: 4,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      onSelected: (value) {
-        if (value == 'edit') {
-          onEdit(user);
-        }
-        if (value == 'delete') {
-          onDelete(user);
-        }
-      },
-      itemBuilder: (context) => [
-        const PopupMenuItem(
-          value: 'edit',
-          child: Row(
-            children: [
-              Icon(Icons.edit, color: Colors.blue),
-              SizedBox(width: 8),
-              Text('Modifier'),
-            ],
-          ),
-        ),
-        const PopupMenuItem(
-          value: 'delete',
-          child: Row(
-            children: [
-              Icon(Icons.delete, color: Colors.red),
-              SizedBox(width: 8),
-              Text('Supprimer'),
-            ],
-          ),
-        ),
-      ],
+  Future<void> _confirmDelete(User user) async {
+    final ok = await AppDialog.confirmDelete(
+      title: "Supprimer l'utilisateur",
+      message: 'Voulez-vous supprimer "${user.usrNom}" ?\n\nCette action est irréversible.',
     );
+    if (ok) await controller.deleteUser(user.usrNo!);
   }
 }

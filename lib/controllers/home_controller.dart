@@ -20,6 +20,9 @@ import 'package:invontaire_win/view/lemplacement.dart';
 class HomeController extends GetxController {
   // Observables
   var selectedIndex = 0.obs;
+  var sidebarCollapsed = false.obs;
+
+  void toggleSidebar() => sidebarCollapsed.toggle();
 
   // Navigation Setup
   late PageController pageController;
@@ -47,47 +50,47 @@ class HomeController extends GetxController {
       // Index 0: Dashboard (Home)
       PageScreenView(
         title: 'Inventaire',
-        icon: Icons.dashboard,
+        icon: Icons.fact_check_outlined,
         page: InvontairePage(),
       ),
 
       // Index 1: Articles (QR Management)
       PageScreenView(
         title: 'Étiquettes',
-        icon: Icons.qr_code_scanner,
+        icon: Icons.qr_code_2_rounded,
         page: GestqrPage(),
       ),
 
       // Index 2: Upload
       PageScreenView(
         title: 'Articles',
-        icon: Icons.upload_file,
+        icon: Icons.inventory_2_outlined,
         page: ProductPage(),
       ),
 
       // Index 3: Users
       PageScreenView(
         title: 'Utilisateurs',
-        icon: Icons.person_add,
+        icon: Icons.group_outlined,
         page: UserPage(),
       ),
 
       // Index 4: Locations
       PageScreenView(
         title: 'Emplacements',
-        icon: Icons.location_on_rounded,
+        icon: Icons.place_outlined,
         page: LemplacementPage(),
       ),
 
       // Index 5: Pointages
       PageScreenView(
         title: 'Pointages',
-        icon: Icons.checklist_rounded,
+        icon: Icons.checklist_rtl_rounded,
         page: PointagePage(),
       ),
       PageScreenView(
         title: 'État Inventaire',
-        icon: Icons.inventory_rounded,
+        icon: Icons.analytics_outlined,
         page: InvontaireFilteringPage(),
       ),
     ];

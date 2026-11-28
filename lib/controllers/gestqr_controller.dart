@@ -317,6 +317,16 @@ class GestqrController extends GetxController {
     );
   }
 
+  /// Prints an explicit selection of labels (used by the multi-select UI).
+  Future<void> printItems(List<Gestqr> items) async {
+    if (items.isEmpty) return;
+    await Printing.layoutPdf(
+      name: 'Labels_${DateTime.now().millisecondsSinceEpoch}',
+      format: const PdfPageFormat(50 * PdfPageFormat.mm, 30 * PdfPageFormat.mm),
+      onLayout: (format) async => await _generatePdf(items),
+    );
+  }
+
   Future<Uint8List> _generatePdf(List<Gestqr> items) async {
     final pdf = pw.Document();
     const pageFormat = PdfPageFormat(
