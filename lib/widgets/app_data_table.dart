@@ -11,27 +11,16 @@ class AppColumn {
   final double minWidth;
   final Alignment align;
 
-  const AppColumn(
-    this.label, {
-    this.width,
-    this.flex = 1,
-    this.minWidth = 120,
-    this.align = Alignment.centerLeft,
-  });
+  const AppColumn(this.label, {this.width, this.flex = 1, this.minWidth = 120, this.align = Alignment.centerLeft});
 
-  const AppColumn.fixed(this.label, double this.width, {this.align = Alignment.centerLeft})
-      : flex = 0,
-        minWidth = 0;
+  const AppColumn.fixed(this.label, double this.width, {this.align = Alignment.centerLeft}) : flex = 0, minWidth = 0;
 
   const AppColumn.numeric(this.label, {double this.width = 110})
-      : flex = 0,
-        minWidth = 0,
-        align = Alignment.centerRight;
+    : flex = 0,
+      minWidth = 0,
+      align = Alignment.centerRight;
 
-  const AppColumn.center(this.label, {double this.width = 100})
-      : flex = 0,
-        minWidth = 0,
-        align = Alignment.center;
+  const AppColumn.center(this.label, {double this.width = 100}) : flex = 0, minWidth = 0, align = Alignment.center;
 
   bool get isFixed => width != null;
 }
@@ -137,10 +126,17 @@ class AppDataTable extends StatelessWidget {
           ),
           child: Row(
             children: [
-              if (leadingCell != null)
-                SizedBox(width: leadingWidth, child: leadingHeader ?? const SizedBox()),
+              if (leadingCell != null) SizedBox(width: leadingWidth, child: leadingHeader ?? const SizedBox()),
               for (final col in columns)
-                _cell(col, Text(col.label.toUpperCase(), style: AppText.tableHeader, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                _cell(
+                  col,
+                  Text(
+                    col.label.toUpperCase(),
+                    style: AppText.tableHeader,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
             ],
           ),
         ),
@@ -206,8 +202,8 @@ class _HoverRowState extends State<_HoverRow> {
     final bg = widget.selected
         ? AppColor.primarySoft.withValues(alpha: 0.7)
         : _hover
-            ? AppColor.rowHover
-            : Colors.transparent;
+        ? AppColor.rowHover
+        : Colors.transparent;
     return MouseRegion(
       onEnter: (_) => setState(() => _hover = true),
       onExit: (_) => setState(() => _hover = false),
@@ -216,17 +212,14 @@ class _HoverRowState extends State<_HoverRow> {
         behavior: HitTestBehavior.opaque,
         onTap: widget.onTap,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 90),
+          duration: const Duration(milliseconds: 500),
           constraints: BoxConstraints(minHeight: widget.height),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
           decoration: BoxDecoration(
             color: bg,
             border: Border(
               bottom: const BorderSide(color: AppColor.border, width: 0.8),
-              left: BorderSide(
-                color: widget.selected ? AppColor.primary : Colors.transparent,
-                width: 2,
-              ),
+              left: BorderSide(color: widget.selected ? AppColor.primary : Colors.transparent, width: 2),
             ),
           ),
           child: widget.child,
@@ -262,10 +255,7 @@ class AppEmptyState extends StatelessWidget {
             Container(
               width: 52,
               height: 52,
-              decoration: BoxDecoration(
-                color: AppColor.neutralSoft,
-                borderRadius: BorderRadius.circular(12),
-              ),
+              decoration: BoxDecoration(color: AppColor.neutralSoft, borderRadius: BorderRadius.circular(12)),
               child: Icon(icon, size: 26, color: AppColor.slate400),
             ),
             const SizedBox(height: 12),
@@ -317,7 +307,6 @@ class AppPageBody extends StatelessWidget {
     return Padding(padding: const EdgeInsets.fromLTRB(24, 16, 24, 20), child: child);
   }
 }
-
 
 /// Scrollbar bound to an explicit controller (owned here unless one is given),
 /// so it never falls back to the PrimaryScrollController and asserts with
