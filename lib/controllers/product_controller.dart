@@ -23,6 +23,9 @@ class ProductController extends GetxController {
     // Listen to scroll events for auto-loading
   
 
+  /// prd_no -> prd_qte lookup, rebuilt only when [products] changes.
+  Map<String, double> stockByPrdNo = const {};
+
   // Pagination variables
   final RxInt totalProducts = RxInt(0);
   final RxInt currentLimit = RxInt(100);
@@ -32,6 +35,12 @@ class ProductController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    ever<List<Product>>(products, (list) {
+      stockByPrdNo = {
+        for (final p in list)
+          if (p.prdQte != null) p.prdNo: p.prdQte!,
+      };
+    });
     scrollController.addListener(() {
       if (scrollController.position.pixels >= scrollController.position.maxScrollExtent - 500) {
         loadMoreProducts();
@@ -93,6 +102,13 @@ class ProductController extends GetxController {
   }
 
   /// Search products using backend API
+  /// Clears the search box and shows the full product list again.
+  void resetFilters() {
+    productNameController.clear();
+    searchQuery.value = '';
+    searchProducts();
+  }
+
   Future<void> searchProducts() async {
     final query = searchQuery.value.trim();
 

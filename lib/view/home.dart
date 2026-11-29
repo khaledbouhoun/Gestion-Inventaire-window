@@ -6,9 +6,9 @@ import 'package:invontaire_win/controllers/home_controller.dart';
 
 /// Sidebar groups → page indexes in [HomeController.pageScreenViews].
 const _navGroups = <(String, List<int>)>[
-  ('OPÉRATIONS', [0, 6, 5]), // Inventaire, État Inventaire, Pointages
-  ('CATALOGUE & QR', [2, 1]), // Articles, Étiquettes
-  ('ADMINISTRATION', [4, 3]), // Emplacements, Utilisateurs
+  ('Opérations', [0, 6, 5]), // Inventaire, État Inventaire, Pointages
+  ('Catalogue et QR', [2, 1]), // Articles, Étiquettes
+  ('Administration', [4, 3, 7]), // Emplacements, Utilisateurs, Paramètres
 ];
 
 class HomePage extends StatelessWidget {
@@ -63,7 +63,7 @@ class _Sidebar extends StatelessWidget {
               const SizedBox(height: 4),
               Expanded(
                 child: ListView(
-                  padding: EdgeInsets.symmetric(horizontal: collapsed ? 12 : 14),
+                  padding: EdgeInsets.symmetric(horizontal: 12),
                   children: [
                     for (final (label, indexes) in _navGroups) ...[
                       _groupLabel(label),
@@ -90,7 +90,7 @@ class _Sidebar extends StatelessWidget {
   Widget _brand() {
     return Container(
       height: 64,
-      padding: EdgeInsets.symmetric(horizontal: collapsed ? 0 : 18),
+      padding: EdgeInsets.symmetric(horizontal: collapsed ? 0 : 20),
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: Colors.white.withValues(alpha: 0.06))),
       ),
@@ -98,8 +98,8 @@ class _Sidebar extends StatelessWidget {
         mainAxisAlignment: collapsed ? MainAxisAlignment.center : MainAxisAlignment.start,
         children: [
           Container(
-            width: 34,
-            height: 34,
+            width: 32,
+            height: 32,
             decoration: BoxDecoration(
               color: AppColor.primary,
               borderRadius: BorderRadius.circular(8),
@@ -115,11 +115,11 @@ class _Sidebar extends StatelessWidget {
                 children: [
                   Text(
                     'Inventaire',
-                    style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w700),
+                    style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600),
                   ),
                   Text(
                     'Gestion de stock',
-                    style: TextStyle(color: AppColor.slate400, fontSize: 11.5),
+                    style: TextStyle(color: AppColor.slate400, fontSize: 12),
                   ),
                 ],
               ),
@@ -133,12 +133,12 @@ class _Sidebar extends StatelessWidget {
   Widget _groupLabel(String label) {
     if (collapsed) {
       return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10),
+        padding: const EdgeInsets.symmetric(vertical: 12),
         child: Divider(color: Colors.white.withValues(alpha: 0.08)),
       );
     }
     return Padding(
-      padding: const EdgeInsets.fromLTRB(10, 18, 10, 6),
+      padding: const EdgeInsets.fromLTRB(12, 24, 12, 8),
       child: Text(label, style: AppText.sectionLabel.copyWith(color: AppColor.slate500)),
     );
   }
@@ -153,7 +153,7 @@ class _Sidebar extends StatelessWidget {
         children: [
           if (!collapsed)
             Container(
-              margin: const EdgeInsets.only(bottom: 10),
+              margin: const EdgeInsets.only(bottom: 8),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
                 color: Colors.white,
@@ -162,7 +162,7 @@ class _Sidebar extends StatelessWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Text('By', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColor.slate700)),
+                  const Text('By', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: AppColor.slate700)),
                   const SizedBox(width: 10),
                   Image.asset('assets/softel_logo.PNG', height: 22),
                 ],
@@ -176,7 +176,7 @@ class _Sidebar extends StatelessWidget {
               child: Container(
                 height: 36,
                 alignment: collapsed ? Alignment.center : Alignment.centerLeft,
-                padding: EdgeInsets.symmetric(horizontal: collapsed ? 0 : 10),
+                padding: EdgeInsets.symmetric(horizontal: collapsed ? 0 : 12),
                 child: Row(
                   mainAxisSize: collapsed ? MainAxisSize.min : MainAxisSize.max,
                   children: [
@@ -186,8 +186,8 @@ class _Sidebar extends StatelessWidget {
                       color: AppColor.slate400,
                     ),
                     if (!collapsed) ...[
-                      const SizedBox(width: 10),
-                      const Text('Réduire', style: TextStyle(color: AppColor.slate400, fontSize: 12.5)),
+                      const SizedBox(width: 12),
+                      const Text('Réduire', style: TextStyle(color: AppColor.slate400, fontSize: 13)),
                     ],
                   ],
                 ),
@@ -221,25 +221,25 @@ class _NavItem extends StatelessWidget {
     final item = Padding(
       padding: const EdgeInsets.only(bottom: 2),
       child: Material(
-        color: selected ? AppColor.primary.withValues(alpha: 0.16) : Colors.transparent,
+        color: selected ? AppColor.primary.withValues(alpha: 0.18) : Colors.transparent,
         borderRadius: BorderRadius.circular(8),
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(8),
           hoverColor: Colors.white.withValues(alpha: 0.05),
           child: Container(
-            height: 40,
-            padding: EdgeInsets.symmetric(horizontal: collapsed ? 0 : 10),
+            height: 36,
+            padding: EdgeInsets.symmetric(horizontal: collapsed ? 0 : 12),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(8),
-              border: Border(
-                left: BorderSide(color: selected ? AppColor.primary : Colors.transparent, width: 3),
+              border: Border.all(
+                color: selected ? AppColor.primary.withValues(alpha: 0.45) : Colors.transparent,
               ),
             ),
             child: Row(
               mainAxisAlignment: collapsed ? MainAxisAlignment.center : MainAxisAlignment.start,
               children: [
-                Icon(icon, size: 19, color: selected ? AppColor.primary : fg),
+                Icon(icon, size: 18, color: selected ? AppColor.primary : fg),
                 if (!collapsed) ...[
                   const SizedBox(width: 12),
                   Expanded(
@@ -248,8 +248,8 @@ class _NavItem extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                        fontSize: 13,
+                        fontWeight: selected ? FontWeight.w500 : FontWeight.w400,
                         color: fg,
                       ),
                     ),

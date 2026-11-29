@@ -13,6 +13,7 @@ import 'package:invontaire_win/constant/linkapi.dart';
 import 'package:invontaire_win/controllers/user_controller.dart';
 import 'package:invontaire_win/controllers/gestqr_controller.dart';
 import 'package:invontaire_win/controllers/home_controller.dart';
+import 'package:invontaire_win/controllers/settings_controller.dart';
 import 'package:invontaire_win/view/home.dart';
 import 'package:invontaire_win/functions/app_snackbar.dart';
 
@@ -37,6 +38,7 @@ class InitialBinding extends Bindings {
     Get.lazyPut(() => Crud());
 
     // Controllers
+    Get.put(SettingsController(), permanent: true);
     Get.put(LemplacementController(), permanent: true);
     Get.put(PointageController(), permanent: true);
     Get.put(UserController(), permanent: true);

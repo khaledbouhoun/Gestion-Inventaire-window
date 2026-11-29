@@ -16,6 +16,7 @@ import 'package:invontaire_win/view/pointage.dart';
 import 'package:invontaire_win/view/product.dart';
 import 'package:invontaire_win/view/userpage.dart';
 import 'package:invontaire_win/view/lemplacement.dart';
+import 'package:invontaire_win/view/settings.dart';
 
 class HomeController extends GetxController {
   // Observables
@@ -93,6 +94,12 @@ class HomeController extends GetxController {
         icon: Icons.analytics_outlined,
         page: InvontaireFilteringPage(),
       ),
+      // Index 7: Paramètres
+      PageScreenView(
+        title: 'Paramètres',
+        icon: Icons.settings_outlined,
+        page: const SettingsPage(),
+      ),
     ];
   }
 
@@ -108,36 +115,33 @@ class HomeController extends GetxController {
     selectedIndex.value = index;
     pageController.jumpToPage(index);
 
-    // 2. Trigger data fetching for the selected page
-    // Note: Controllers now have caching, so they won't refetch if data is fresh
+    // 2. Reset the page's filters and search to their defaults, then load
+    //    fresh data. Each resetFilters() clears the search text, dropdowns
+    //    and dates of that page only, then refetches.
     switch (index) {
-      case 0: // Dashboard (InvontairePage)
-        if (_invontaireController.invontaires.isEmpty) {
-          await _invontaireController.fetchInvontaire();
-        }
+      case 0: // Inventaire
+        _invontaireController.resetFilters();
         break;
-      case 1: // Articles (GestqrPage)
-        await _gestqrController.fetchGestqr();
+      case 1: // Étiquettes
+        _gestqrController.resetFilters();
         break;
-      case 2: // Upload (ProductPage)
-        // ProductController has its own pagination logic
+      case 2: // Articles
         if (_productController.products.isEmpty) {
-          _productController.fetchProducts();
+          await _productController.fetchProducts();
         }
+        _productController.resetFilters();
         break;
-      case 3: // Users (UserPage)
+      case 3: // Utilisateurs
         await _userController.fetchUsers();
         break;
-      case 4: // Locations (LemplacementPage)
+      case 4: // Emplacements
         await _lemplacementController.fetchLemplacements();
         break;
-      case 5: // Pointages (PointagePage)
+      case 5: // Pointages
         await _pointageController.fetchPointages();
         break;
-      case 6: // Inventaire Filtering
-        await _invontaireFilteringController.fetchFilteringInvontaire(
-          reset: true,
-        );
+      case 6: // État Inventaire
+        _invontaireFilteringController.resetFilters();
         break;
     }
   }
