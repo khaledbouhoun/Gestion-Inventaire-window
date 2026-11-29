@@ -1,14 +1,15 @@
-import 'dart:io';
+import 'package:excel/excel.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:excel/excel.dart';
 import 'package:intl/intl.dart';
-
 import 'package:invontaire_win/class/crud.dart';
 import 'package:invontaire_win/constant/linkapi.dart';
 import 'package:invontaire_win/controllers/lemplacement_controller.dart';
 import 'package:invontaire_win/controllers/pointage_controller.dart';
+import 'package:invontaire_win/controllers/product_controller.dart';
+import 'package:invontaire_win/controllers/settings_controller.dart';
 import 'package:invontaire_win/controllers/user_controller.dart';
+import 'package:invontaire_win/functions/excel_export.dart';
 import 'package:invontaire_win/model/invontaire.dart';
 
 class InvontaireController extends GetxController {
@@ -22,6 +23,11 @@ class InvontaireController extends GetxController {
   var isLoading = false.obs;
   var invontaires = <Invontaire>[].obs;
   var filteredList = <Invontaire>[].obs;
+
+  // Selection (row keys). Cleared on resetFilters (also called on page switch).
+  final selected = <String>{}.obs;
+  static String keyOf(Invontaire x) => '${x.invNo}_${x.invPrdNo}_${x.invPntgNo}';
+  List<Invontaire> get selectedItems => filteredList.where((x) => selected.contains(keyOf(x))).toList();
 
   // Filters
   final searchCtrl = TextEditingController();
@@ -58,6 +64,7 @@ class InvontaireController extends GetxController {
   }
 
   void resetFilters() async {
+    selected.clear();
     searchCtrl.clear();
     selectedUsrNo.value = null;
     selectedLempNo.value = null;
@@ -78,8 +85,7 @@ class InvontaireController extends GetxController {
 
     filteredList.assignAll(
       invontaires.where((item) {
-        final text = '${item.invPrdNo ?? ''} ${item.invPrdNom ?? ''}'
-            .toLowerCase();
+        final text = '${item.invPrdNo ?? ''} ${item.invPrdNom ?? ''}'.toLowerCase();
 
         return parts.length > 1 ? parts.every(text.contains) : text.contains(q);
       }),
@@ -118,9 +124,7 @@ class InvontaireController extends GetxController {
       final res = await crud.get(uri.toString());
 
       if (res.statusCode == 200) {
-        final list = (res.body as List)
-            .map((x) => Invontaire.fromJson(x))
-            .toList();
+        final list = (res.body as List).map((x) => Invontaire.fromJson(x)).toList();
         invontaires.assignAll(list);
 
         // Apply local search filter immediately
@@ -140,135 +144,63 @@ class InvontaireController extends GetxController {
   // ------------------------------------------------------------
   // Excel Export
   // ------------------------------------------------------------
-  Future<String?> exportFilteredToExcel({String? savePath}) async {
-    if (filteredList.isEmpty) return null;
+  /// Exports [items] when given and non-empty, otherwise the filtered list.
+  Future<String?> exportFilteredToExcel({String? savePath, List<Invontaire>? items}) async {
+    final rows = items != null && items.isNotEmpty ? items : filteredList.toList();
+    if (rows.isEmpty) return null;
 
-    final excel = Excel.createExcel();
-    final sheet = excel['Filtered Data'];
+    const t = ExportType.inventaire;
+    final settings = Get.find<SettingsController>();
+    final stock = Get.find<ProductController>().stockByPrdNo;
+    double? gap(Invontaire x) {
+      final s = stock[x.invPrdNo];
+      return s == null || x.invQte == null ? null : x.invQte! - s;
+    }
 
-    final headerStyle = CellStyle(
-      backgroundColorHex: ExcelColor.fromHexString("#2C3E50"),
-      fontFamily: getFontFamily(FontFamily.Calibri),
-      fontColorHex: ExcelColor.fromHexString("#FFFFFF"),
-      bold: true,
-      fontSize: 12,
-    );
-
-    final altStyle = CellStyle(
-      backgroundColorHex: ExcelColor.fromHexString("#ECF0F1"),
-      fontFamily: getFontFamily(FontFamily.Calibri),
-    );
-
-    final headers = [
-      'Code',
-      'Désignation',
-      'Utilisateur',
-      'Emplacement',
-      'Pointage',
-      'Quantité',
-      'Expression',
-      'Date',
+    CellValue num(double? v) => v == null ? TextCellValue('') : DoubleCellValue(v);
+    final columns = <ExcelColumn<Invontaire>>[
+      ExcelColumn('code', headerFor(t, 'code'), 15, (x) => TextCellValue(x.invPrdNo ?? '')),
+      ExcelColumn('designation', headerFor(t, 'designation'), 60, (x) => TextCellValue(_formatQty(x) ?? '')),
+      ExcelColumn('qte_stock', headerFor(t, 'qte_stock'), 12, (x) => num(stock[x.invPrdNo])),
+      ExcelColumn('qte_inventaire', headerFor(t, 'qte_inventaire'), 14, (x) => num(x.invQte)),
+      ExcelColumn('ecart', headerFor(t, 'ecart'), 10, (x) => num(gap(x))),
+      ExcelColumn('emplacement', headerFor(t, 'emplacement'), 20, (x) => TextCellValue(x.invLempNom ?? '')),
+      ExcelColumn('pointage', headerFor(t, 'pointage'), 14, (x) => TextCellValue(x.invPntgNom ?? '')),
+      ExcelColumn('utilisateur', headerFor(t, 'utilisateur'), 16, (x) => TextCellValue(x.invUsrNom ?? '')),
+      ExcelColumn('expression', headerFor(t, 'expression'), 20, (x) => TextCellValue(x.invExp ?? '')),
+      ExcelColumn(
+        'date',
+        headerFor(t, 'date'),
+        18,
+        (x) => TextCellValue(x.invDate == null ? '' : DateFormat('yyyy-MM-dd HH:mm').format(x.invDate!)),
+      ),
     ];
 
-    _writeHeaderRow(sheet, headers, headerStyle);
-
-    int rowIndex = 1;
-    for (final item in filteredList) {
-      _writeDataRow(sheet, item, rowIndex);
-
-      if (rowIndex.isEven) {
-        _applyRowStyle(sheet, rowIndex, headers.length, altStyle);
-      }
-
-      rowIndex++;
-    }
-
-    _setColumnWidths(sheet);
-
-    return await _saveExcelFile(excel, savePath);
-  }
-
-  // ------------------------------------------------------------
-  // Helpers: Excel
-  // ------------------------------------------------------------
-  void _writeHeaderRow(Sheet s, List<String> h, CellStyle style) {
-    for (int i = 0; i < h.length; i++) {
-      final cell = s.cell(
-        CellIndex.indexByColumnRow(columnIndex: i, rowIndex: 0),
-      );
-      cell.value = TextCellValue(h[i]);
-      cell.cellStyle = style;
-    }
-  }
-
-  void _writeDataRow(Sheet s, Invontaire item, int row) {
-    s.appendRow([
-      TextCellValue(item.invPrdNo ?? ''),
-      TextCellValue(_formatQty(item) ?? ''),
-      TextCellValue(item.invUsrNom ?? ''),
-      TextCellValue(item.invLempNom ?? ''),
-      TextCellValue(item.invPntgNom ?? ''),
-      DoubleCellValue(item.invQte ?? 0.0),
-      TextCellValue(item.invExp ?? ''),
-      TextCellValue(
-        DateFormat('yyyy-MM-dd HH:mm').format(item.invDate ?? DateTime.now()),
-      ),
-    ]);
-  }
-
-  void _applyRowStyle(Sheet s, int row, int columns, CellStyle style) {
-    for (int c = 0; c < columns; c++) {
-      s
-              .cell(CellIndex.indexByColumnRow(columnIndex: c, rowIndex: row))
-              .cellStyle =
-          style;
-    }
-  }
-
-  void _setColumnWidths(Sheet s) {
-    s.setColumnWidth(0, 15);
-    s.setColumnWidth(1, 70);
-    s.setColumnWidth(2, 15);
-    s.setColumnWidth(3, 20);
-    s.setColumnWidth(4, 10);
-    s.setColumnWidth(5, 10);
-    s.setColumnWidth(6, 20);
-    s.setColumnWidth(7, 15);
-  }
-
-  Future<String?> _saveExcelFile(Excel excel, String? savePath) async {
-    try {
-      final file = savePath?.isNotEmpty == true
-          ? File(savePath!)
-          : File(await _autoGenerateExportPath());
-
-      final bytes = excel.encode();
-      if (bytes == null) return null;
-
-      await file.writeAsBytes(bytes, flush: true);
-      return file.path;
-    } catch (e) {
-      print("Export error: $e");
-      return null;
-    }
+    return writeSingleSheetExcel<Invontaire>(
+      sheetName: settings.sheetName(t),
+      columns: columns,
+      enabledKeys: settings.enabledColumns(t),
+      rows: rows,
+      path: savePath?.isNotEmpty == true ? savePath! : await _autoGenerateExportPath(),
+    );
   }
 
   Future<String> _autoGenerateExportPath() async {
     final timestamp = DateTime.now().millisecondsSinceEpoch.toString();
 
     final user = selectedUsrNo.value != null
-        ? userController.users
-              .firstWhere((x) => x.usrNo == selectedUsrNo.value)
-              .usrNom
+        ? userController.users.firstWhere((x) => x.usrNo == selectedUsrNo.value).usrNom
         : '';
 
     final lemp = selectedLempNo.value != null
         ? "_${lemplacementController.lemplacements.firstWhere((x) => x.lempNo == selectedLempNo.value).lempNom}"
         : '';
 
-    final fileName = "export$user${lemp}_$timestamp.xlsx";
-
-    return "${Directory.systemTemp.path}${Platform.pathSeparator}$fileName";
+    final fileName = Get.find<SettingsController>().exportFileName(
+      ExportType.inventaire,
+      "inventaire$user${lemp}_$timestamp.xlsx",
+    );
+    return tempExportPath(fileName);
   }
 
   // ------------------------------------------------------------

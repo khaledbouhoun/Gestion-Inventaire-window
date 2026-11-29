@@ -121,3 +121,78 @@ String cleanDesignation(String? name) {
   final re = RegExp(r'\/\s*Qte\s*[:=]?\s*\d+(?:[.,]\d+)?\s*$', caseSensitive: false);
   return n.replaceAll(re, '').trimRight();
 }
+
+/// Floating green "Exporter Excel" button pinned to the bottom-right corner
+/// of a page. Same look on Inventaire, État Inventaire and Étiquettes.
+class AppExcelFab extends StatelessWidget {
+  final VoidCallback? onPressed;
+
+  /// Number of selected rows; when > 0 only the selection is exported.
+  final int selectedCount;
+  const AppExcelFab({super.key, required this.onPressed, this.selectedCount = 0});
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = onPressed != null;
+    return Tooltip(
+      message: !enabled
+          ? 'Rien à exporter'
+          : selectedCount > 0
+              ? 'Exporter la sélection ($selectedCount ligne(s)) vers Excel'
+              : 'Exporter la liste affichée vers Excel',
+      child: Material(
+        color: enabled ? AppColor.success : AppColor.borderStrong,
+        elevation: enabled ? 6 : 0,
+        shadowColor: AppColor.slate900.withValues(alpha: 0.3),
+        borderRadius: BorderRadius.circular(28),
+        child: InkWell(
+          onTap: onPressed,
+          borderRadius: BorderRadius.circular(28),
+          // Override the theme's light-grey hover so the button stays green.
+          hoverColor: Colors.black.withValues(alpha: 0.08),
+          highlightColor: Colors.black.withValues(alpha: 0.12),
+          splashColor: Colors.transparent,
+          child: Container(
+            height: 52,
+            padding: const EdgeInsets.only(left: 8, right: 20),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  padding: const EdgeInsets.all(6),
+                  decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                  child: Image.asset('assets/excel.png', fit: BoxFit.contain),
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  selectedCount > 0 ? 'Exporter la sélection ($selectedCount)' : 'Exporter Excel',
+                  style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Stacks [child] with an [AppExcelFab] in the bottom-right corner.
+class AppExcelFabLayer extends StatelessWidget {
+  final Widget child;
+  final VoidCallback? onExport;
+  final int selectedCount;
+  const AppExcelFabLayer({super.key, required this.child, required this.onExport, this.selectedCount = 0});
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        Positioned.fill(child: child),
+        Positioned(right: 32, bottom: 28, child: AppExcelFab(onPressed: onExport, selectedCount: selectedCount)),
+      ],
+    );
+  }
+}

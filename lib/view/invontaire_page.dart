@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:invontaire_win/controllers/settings_controller.dart';
 import 'package:invontaire_win/constant/color.dart';
 import 'package:invontaire_win/constant/theme.dart';
 import 'package:invontaire_win/controllers/invontaire_controller.dart';
@@ -39,16 +40,20 @@ class InvontairePage extends StatelessWidget {
               title: 'Inventaire',
               subtitle: Text(
                 '${controller.filteredList.length} lignes de comptage'
-                '${controller.hasActiveFilters ? ' · filtres actifs' : ''}',
+                '${controller.hasActiveFilters ? ' · filtres actifs' : ''}'
+                '${controller.selected.isEmpty ? '' : ' · ${controller.selectedItems.length} sélectionnée(s)'}',
               ),
               searchController: controller.searchCtrl,
               onSearchChanged: controller.onSearchChanged,
-              searchHint: 'Code ou désignation...',
+              searchHint: 'Code ou désignation',
               onRefresh: () => controller.fetchInvontaire(),
               refreshing: controller.isLoading.value,
             )),
         Expanded(
-          child: AppPageBody(
+          child: Obx(() => AppExcelFabLayer(
+            onExport: controller.filteredList.isEmpty ? null : () => _export(context),
+            selectedCount: controller.selectedItems.length,
+            child: AppPageBody(
             child: Obx(() {
               final stock = _stockMap();
               final rows = controller.filteredList.toList();
@@ -63,6 +68,7 @@ class InvontairePage extends StatelessWidget {
               );
             }),
           ),
+          )),
         ),
       ],
     );
@@ -128,14 +134,6 @@ class InvontairePage extends StatelessWidget {
   Widget _toolbar(BuildContext context) {
     final c = controller;
     return AppToolbar(
-      trailing: [
-        ElevatedButton.icon(
-          onPressed: c.filteredList.isEmpty ? null : () => _export(context),
-          icon: const Icon(Icons.file_download_outlined, size: 17),
-          label: const Text('Exporter Excel'),
-          style: ElevatedButton.styleFrom(backgroundColor: AppColor.success),
-        ),
-      ],
       children: [
         AppFilterDropdown<Pointage>(
           icon: Icons.checklist_rtl_rounded,
@@ -202,6 +200,11 @@ class InvontairePage extends StatelessWidget {
   }
 
   Widget _table(BuildContext context, List<Invontaire> rows, Map<String, double> stock) {
+    final sel = controller.selected;
+    const key = InvontaireController.keyOf;
+    final all = rows.isNotEmpty && rows.every((x) => sel.contains(key(x)));
+    final some = rows.any((x) => sel.contains(key(x)));
+    final selCount = controller.selectedItems.length;
     return AppDataTable(
       columns: _columns,
       rowCount: rows.length,
@@ -211,7 +214,24 @@ class InvontairePage extends StatelessWidget {
         title: 'Aucun comptage trouvé',
         message: 'Modifiez les filtres ou actualisez la liste.',
       ),
-      footer: Text('${rows.length} lignes', style: AppText.muted),
+      leadingHeader: Checkbox(
+        tristate: true,
+        value: all ? true : (some ? null : false),
+        onChanged: (_) => all ? sel.removeAll(rows.map(key)) : sel.addAll(rows.map(key)),
+      ),
+      leadingCell: (i) => Checkbox(
+        value: sel.contains(key(rows[i])),
+        onChanged: (v) => v == true ? sel.add(key(rows[i])) : sel.remove(key(rows[i])),
+      ),
+      isRowSelected: (i) => sel.contains(key(rows[i])),
+      footer: Row(
+        children: [
+          Text('${rows.length} lignes${selCount > 0 ? ' · $selCount sélectionnée(s)' : ''}', style: AppText.muted),
+          const Spacer(),
+          if (selCount > 0)
+            TextButton(onPressed: sel.clear, child: Text('Désélectionner ($selCount)')),
+        ],
+      ),
       cellsBuilder: (context, i) {
         final it = rows[i];
         final s = stock[it.invPrdNo];
@@ -280,8 +300,8 @@ class InvontairePage extends StatelessWidget {
         '_${DateTime.now().millisecondsSinceEpoch}.xlsx';
     return runExcelExport(
       context,
-      defaultFileName: name,
-      export: (path) => c.exportFilteredToExcel(savePath: path),
+      defaultFileName: Get.find<SettingsController>().exportFileName(ExportType.inventaire, name),
+      export: (path) => c.exportFilteredToExcel(savePath: path, items: c.selectedItems),
     );
   }
 

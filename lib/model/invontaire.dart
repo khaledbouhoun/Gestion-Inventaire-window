@@ -40,8 +40,9 @@ class Invontaire {
     invPrdNo = json['inv_prd_no'];
     invPrdNom = json['inv_prd_nom'];
     invExp = json['inv_exp'];
-    invQte = calculate(invExp);
-    invDate = DateTime.parse(json['inv_date']);
+    final rawQte = json['inv_qte'];
+    invQte = rawQte is num ? rawQte.toDouble() : calculate(invExp);
+    invDate = json['inv_date'] != null ? DateTime.tryParse(json['inv_date'].toString()) : null;
   }
 
   Map<String, dynamic> toJson() {

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:invontaire_win/controllers/settings_controller.dart';
 import 'package:invontaire_win/constant/color.dart';
 import 'package:invontaire_win/constant/theme.dart';
 import 'package:invontaire_win/controllers/gestqr_controller.dart';
@@ -14,13 +15,13 @@ class GestqrPage extends StatelessWidget {
 
   GestqrController get controller => Get.find<GestqrController>();
 
-  /// Selected rows, keyed by [_key].
-  final RxSet<String> _selected = <String>{}.obs;
+  /// Selected rows (owned by the controller so resetFilters clears them).
+  RxSet<String> get _selected => controller.selected;
 
   /// Row shown in the preview pane.
   final Rxn<Gestqr> _focused = Rxn<Gestqr>();
 
-  static String _key(Gestqr g) => '${g.gqrNo}_${g.gqrPrdNo}';
+  static String _key(Gestqr g) => GestqrController.keyOf(g);
 
   static const _columns = [
     AppColumn.fixed('Code', 120),
@@ -41,19 +42,15 @@ class GestqrPage extends StatelessWidget {
               searchController: controller.searchCtrl,
               searchHint: 'Rechercher produit, ID...',
               onSearchChanged: controller.onSearchChanged,
-              onSearchSubmitted: (_) => controller.fetchGestqr(),
+              onSearchSubmitted: controller.onSearchChanged,
               onRefresh: controller.fetchGestqr,
               refreshing: controller.isLoading.value,
-              actions: [
-                OutlinedButton.icon(
-                  onPressed: controller.filteredList.isEmpty ? null : () => _export(context),
-                  icon: const Icon(Icons.file_download_outlined, size: 17),
-                  label: const Text('Exporter Excel'),
-                ),
-              ],
             )),
         Expanded(
-          child: AppPageBody(
+          child: Obx(() => AppExcelFabLayer(
+            onExport: controller.filteredList.isEmpty ? null : () => _export(context),
+            selectedCount: controller.selectedItems.length,
+            child: AppPageBody(
             child: Obx(() {
               final rows = controller.filteredList.toList();
               return Column(
@@ -74,6 +71,7 @@ class GestqrPage extends StatelessWidget {
               );
             }),
           ),
+          )),
         ),
       ],
     );
@@ -81,21 +79,6 @@ class GestqrPage extends StatelessWidget {
 
   Widget _toolbar(BuildContext context) {
     final c = controller;
-    Widget idField(TextEditingController ctrl, String hint) => SizedBox(
-          width: 120,
-          height: 36,
-          child: TextField(
-            controller: ctrl,
-            style: AppText.body.copyWith(fontFeatures: AppText.tabular),
-            decoration: InputDecoration(
-              hintText: hint,
-              prefixIcon: const Icon(Icons.tag_rounded, size: 15),
-              prefixIconConstraints: const BoxConstraints(minWidth: 30),
-              contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-            ),
-            onSubmitted: (_) => c.fetchGestqr(),
-          ),
-        );
 
     return AppToolbar(
       trailing: [
@@ -106,11 +89,6 @@ class GestqrPage extends StatelessWidget {
             label: const Text('Réinitialiser'),
             style: TextButton.styleFrom(foregroundColor: AppColor.danger),
           ),
-        OutlinedButton.icon(
-          onPressed: c.fetchGestqr,
-          icon: const Icon(Icons.search_rounded, size: 16),
-          label: const Text('Appliquer'),
-        ),
       ],
       children: [
         AppFilterDropdown<Lemplacement>(
@@ -154,8 +132,6 @@ class GestqrPage extends StatelessWidget {
             c.fetchGestqr();
           },
         ),
-        idField(c.idFromCtrl, 'Ordre début'),
-        idField(c.idToCtrl, 'Ordre fin'),
       ],
     );
   }
@@ -229,7 +205,7 @@ class GestqrPage extends StatelessWidget {
               children: [
                 Icon(Icons.visibility_outlined, size: 16),
                 SizedBox(width: 8),
-                Text('APERÇU ÉTIQUETTE', style: AppText.tableHeader),
+                Text('Aperçu étiquette', style: AppText.tableHeader),
                 Spacer(),
                 Text('50 × 30 mm', style: AppText.muted),
               ],
@@ -252,41 +228,6 @@ class GestqrPage extends StatelessWidget {
                     ),
                   ),
           ),
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColor.border))),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                OutlinedButton.icon(
-                  onPressed: preview == null ? null : () => controller.printSingle(preview),
-                  icon: const Icon(Icons.print_outlined, size: 17),
-                  label: const Text('Imprimer cette étiquette'),
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: ElevatedButton.icon(
-                        onPressed: selectedItems.isEmpty ? null : () => controller.printItems(selectedItems),
-                        icon: const Icon(Icons.picture_as_pdf_outlined, size: 17),
-                        label: Text('Sélection (${selectedItems.length})'),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(backgroundColor: AppColor.slate800),
-                        onPressed: rows.isEmpty ? null : controller.printAllFiltered,
-                        icon: const Icon(Icons.print_rounded, size: 17),
-                        label: Text('Tout (${rows.length})'),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
         ],
       ),
     );
@@ -308,8 +249,11 @@ class GestqrPage extends StatelessWidget {
     final lemp = c.lemplacementController.lemplacements.firstWhereOrNull((x) => x.lempNo == c.selectedLempNo.value)?.lempNom;
     return runExcelExport(
       context,
-      defaultFileName: 'etiquettes${user == null ? '' : '_$user'}${lemp == null ? '' : '_$lemp'}_${DateTime.now().millisecondsSinceEpoch}.xlsx',
-      export: (path) => c.exportFilteredToExcel(savePath: path),
+      defaultFileName: Get.find<SettingsController>().exportFileName(
+        ExportType.etiquettes,
+        'etiquettes${user == null ? '' : '_$user'}${lemp == null ? '' : '_$lemp'}_${DateTime.now().millisecondsSinceEpoch}.xlsx',
+      ),
+      export: (path) => c.exportFilteredToExcel(savePath: path, items: c.selectedItems),
     );
   }
 
@@ -372,7 +316,7 @@ class _LabelPreview extends StatelessWidget {
                     item.gqrPrdNom ?? 'Inconnu',
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColor.slate900),
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColor.slate900),
                   ),
                   const SizedBox(height: 4),
                   Text('ID: ${item.gqrPrdNo ?? ''}', style: AppText.code.copyWith(fontSize: 11)),
