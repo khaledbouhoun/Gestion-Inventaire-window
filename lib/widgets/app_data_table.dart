@@ -120,9 +120,9 @@ class AppDataTable extends StatelessWidget {
         Container(
           height: 40,
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          decoration: const BoxDecoration(
-            color: AppColor.surfaceMuted,
-            border: Border(bottom: BorderSide(color: AppColor.border)),
+          decoration: BoxDecoration(
+            color: AppColor.primarySoft,
+            border: Border(bottom: BorderSide(color: AppColor.primary.withValues(alpha: 0.35))),
           ),
           child: Row(
             children: [
@@ -131,8 +131,8 @@ class AppDataTable extends StatelessWidget {
                 _cell(
                   col,
                   Text(
-                    col.label.toUpperCase(),
-                    style: AppText.tableHeader,
+                    col.label,
+                    style: AppText.tableHeader.copyWith(color: AppColor.primaryDark),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -200,7 +200,7 @@ class _HoverRowState extends State<_HoverRow> {
   @override
   Widget build(BuildContext context) {
     final bg = widget.selected
-        ? AppColor.primarySoft.withValues(alpha: 0.7)
+        ? AppColor.primarySoft
         : _hover
         ? AppColor.rowHover
         : Colors.transparent;
@@ -219,7 +219,7 @@ class _HoverRowState extends State<_HoverRow> {
             color: bg,
             border: Border(
               bottom: const BorderSide(color: AppColor.border, width: 0.8),
-              left: BorderSide(color: widget.selected ? AppColor.primary : Colors.transparent, width: 2),
+              left: BorderSide(color: widget.selected ? AppColor.primary : Colors.transparent, width: 3),
             ),
           ),
           child: widget.child,

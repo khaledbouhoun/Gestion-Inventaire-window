@@ -8,26 +8,24 @@ class AppText {
 
   static const List<FontFeature> tabular = [FontFeature.tabularFigures()];
 
+  // Type scale: 11 · 12 · 13 · 14 · 16 · 20. Weights 400 / 500 / 600.
   static const TextStyle pageTitle = TextStyle(
     fontSize: 20,
-    fontWeight: FontWeight.w700,
+    fontWeight: FontWeight.w600,
     color: AppColor.textPrimary,
-    letterSpacing: -0.2,
   );
   static const TextStyle pageSubtitle = TextStyle(
-    fontSize: 12.5,
+    fontSize: 12,
     color: AppColor.textSecondary,
   );
   static const TextStyle sectionLabel = TextStyle(
-    fontSize: 10.5,
-    fontWeight: FontWeight.w700,
-    letterSpacing: 1.0,
+    fontSize: 12,
+    fontWeight: FontWeight.w500,
     color: AppColor.textMuted,
   );
   static const TextStyle tableHeader = TextStyle(
-    fontSize: 11.5,
-    fontWeight: FontWeight.w700,
-    letterSpacing: 0.4,
+    fontSize: 12,
+    fontWeight: FontWeight.w500,
     color: AppColor.slate500,
   );
   static const TextStyle body = TextStyle(
@@ -36,22 +34,24 @@ class AppText {
   );
   static const TextStyle bodyStrong = TextStyle(
     fontSize: 13,
-    fontWeight: FontWeight.w600,
+    fontWeight: FontWeight.w500,
     color: AppColor.textPrimary,
   );
   static const TextStyle muted = TextStyle(
     fontSize: 12,
     color: AppColor.textSecondary,
   );
+  /// Shelf-label style for article / location codes — the app's signature.
   static const TextStyle code = TextStyle(
-    fontSize: 12.5,
-    fontWeight: FontWeight.w600,
+    fontSize: 12,
+    fontFamily: 'Consolas',
+    fontFamilyFallback: ['Cascadia Mono', 'monospace'],
     color: AppColor.slate700,
     fontFeatures: tabular,
   );
   static const TextStyle number = TextStyle(
     fontSize: 13,
-    fontWeight: FontWeight.w600,
+    fontWeight: FontWeight.w500,
     color: AppColor.textPrimary,
     fontFeatures: tabular,
   );
@@ -66,7 +66,7 @@ class AppTheme {
     final scheme = ColorScheme.fromSeed(
       seedColor: AppColor.primary,
       primary: AppColor.primary,
-      secondary: AppColor.primaryDark,
+      secondary: AppColor.primaryMid,
       surface: AppColor.surface,
       error: AppColor.danger,
     );
@@ -84,16 +84,16 @@ class AppTheme {
       canvasColor: AppColor.canvas,
       fontFamily: 'Segoe UI',
       visualDensity: VisualDensity.compact,
-      splashFactory: InkSparkle.splashFactory,
+      splashFactory: NoSplash.splashFactory,
       hoverColor: AppColor.rowHover,
       textTheme: const TextTheme(
         headlineMedium: AppText.pageTitle,
-        titleLarge: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColor.textPrimary),
+        titleLarge: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppColor.textPrimary),
         titleMedium: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColor.textPrimary),
         bodyLarge: TextStyle(fontSize: 14, color: AppColor.textPrimary),
         bodyMedium: AppText.body,
         bodySmall: AppText.muted,
-        labelLarge: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+        labelLarge: TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
       ),
       cardTheme: CardThemeData(
         elevation: 0,
@@ -108,7 +108,7 @@ class AppTheme {
         isDense: true,
         filled: true,
         fillColor: AppColor.surface,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
         border: outline,
         enabledBorder: outline,
         focusedBorder: outline.copyWith(
@@ -117,48 +117,48 @@ class AppTheme {
         errorBorder: outline.copyWith(
           borderSide: const BorderSide(color: AppColor.danger),
         ),
-        labelStyle: const TextStyle(color: AppColor.textSecondary, fontSize: 13),
-        hintStyle: const TextStyle(color: AppColor.textMuted, fontSize: 13),
+        labelStyle: const TextStyle(color: AppColor.textSecondary, fontSize: 14),
+        hintStyle: const TextStyle(color: AppColor.textMuted, fontSize: 14),
         prefixIconColor: AppColor.textMuted,
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColor.primary,
+          backgroundColor: AppColor.primaryDark,
           foregroundColor: Colors.white,
           elevation: 0,
-          minimumSize: const Size(0, 38),
+          minimumSize: const Size(0, 36),
           padding: const EdgeInsets.symmetric(horizontal: 16),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius)),
-          textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+          textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: AppColor.primary,
+          backgroundColor: AppColor.primaryDark,
           foregroundColor: Colors.white,
-          minimumSize: const Size(0, 38),
+          minimumSize: const Size(0, 36),
           padding: const EdgeInsets.symmetric(horizontal: 16),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius)),
-          textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+          textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColor.slate700,
           backgroundColor: AppColor.surface,
-          minimumSize: const Size(0, 38),
-          padding: const EdgeInsets.symmetric(horizontal: 14),
+          minimumSize: const Size(0, 36),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
           side: const BorderSide(color: AppColor.border),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius)),
-          textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+          textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: AppColor.slate700,
+          foregroundColor: AppColor.primaryDark,
           minimumSize: const Size(0, 36),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius)),
-          textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+          textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
         ),
       ),
       dialogTheme: DialogThemeData(
@@ -183,7 +183,11 @@ class AppTheme {
         textStyle: const TextStyle(color: Colors.white, fontSize: 12),
         waitDuration: const Duration(milliseconds: 400),
       ),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(color: AppColor.primary),
       checkboxTheme: CheckboxThemeData(
+        fillColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? AppColor.primary : Colors.transparent,
+        ),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
         side: const BorderSide(color: AppColor.borderStrong, width: 1.5),
       ),

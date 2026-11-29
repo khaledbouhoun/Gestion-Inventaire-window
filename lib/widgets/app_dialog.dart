@@ -42,15 +42,15 @@ class AppDialog extends StatelessWidget {
                   Container(
                     width: 34,
                     height: 34,
-                    decoration: BoxDecoration(color: tone.bg, borderRadius: BorderRadius.circular(8)),
-                    child: Icon(icon, size: 18, color: tone.fg),
+                    decoration: BoxDecoration(color: tone == AppTone.primary ? AppColor.primary : tone.fg, borderRadius: BorderRadius.circular(8)),
+                    child: Icon(icon, size: 18, color: Colors.white),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(title, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: AppColor.textPrimary)),
+                        Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: AppColor.textPrimary)),
                         if (subtitle != null) Text(subtitle!, style: AppText.muted),
                       ],
                     ),

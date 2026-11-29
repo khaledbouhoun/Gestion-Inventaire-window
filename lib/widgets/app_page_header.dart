@@ -19,6 +19,9 @@ class AppPageHeader extends StatelessWidget {
   final List<Widget> actions;
   final VoidCallback? onBack;
 
+  /// Shared height for the header search field and refresh button.
+  static const double controlHeight = 40;
+
   const AppPageHeader({
     super.key,
     required this.title,
@@ -28,8 +31,8 @@ class AppPageHeader extends StatelessWidget {
     this.onSearchChanged,
     this.onSearchSubmitted,
     this.onSearchCleared,
-    this.searchHint = 'Rechercher...',
-    this.searchWidth = 300,
+    this.searchHint = 'Rechercher',
+    this.searchWidth = 420,
     this.onRefresh,
     this.refreshing = false,
     this.actions = const [],
@@ -39,19 +42,16 @@ class AppPageHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(24, 14, 24, 14),
+      padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
       decoration: const BoxDecoration(
         color: AppColor.surface,
         border: Border(bottom: BorderSide(color: AppColor.border)),
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           if (onBack != null) ...[
-            IconButton(
-              onPressed: onBack,
-              tooltip: 'Retour',
-              icon: const Icon(Icons.arrow_back_rounded, size: 20),
-            ),
+            IconButton(onPressed: onBack, tooltip: 'Retour', icon: const Icon(Icons.arrow_back_rounded, size: 20)),
             const SizedBox(width: 4),
           ],
           if (icon != null) ...[
@@ -59,10 +59,11 @@ class AppPageHeader extends StatelessWidget {
               width: 36,
               height: 36,
               decoration: BoxDecoration(
-                color: AppColor.primarySoft,
+                color: AppColor.surfaceMuted,
                 borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: AppColor.border),
               ),
-              child: Icon(icon, size: 19, color: AppColor.primary),
+              child: Icon(icon, size: 18, color: AppColor.slate500),
             ),
             const SizedBox(width: 12),
           ],
@@ -84,6 +85,32 @@ class AppPageHeader extends StatelessWidget {
           ),
           const SizedBox(width: 16),
           const Spacer(),
+          // TextField(
+          //   controller: searchController,
+          //   onChanged: onSearchChanged,
+          //   onSubmitted: onSearchSubmitted,
+          //   style: AppText.body,
+          //   decoration: InputDecoration(
+          //     hintText: searchHint,
+          //     prefixIcon: const Icon(Icons.search_rounded, size: 20),
+          //     prefixIconConstraints: const BoxConstraints(minWidth: 42),
+          //     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 0),
+          //     suffixIcon: searchController == null || searchController!.text.isEmpty
+          //         ? null
+          //         : IconButton(
+          //             tooltip: 'Effacer',
+          //             icon: const Icon(Icons.close_rounded, size: 16),
+          //             onPressed: () {
+          //               searchController!.clear();
+          //               if (onSearchCleared != null) {
+          //                 onSearchCleared!();
+          //               } else {
+          //                 onSearchChanged?.call('');
+          //               }
+          //             },
+          //           ),
+          //   ),
+          // ),
           if (searchController != null)
             Flexible(
               flex: 0,
@@ -106,14 +133,12 @@ class AppPageHeader extends StatelessWidget {
                 onPressed: refreshing ? null : onRefresh,
                 style: OutlinedButton.styleFrom(
                   padding: EdgeInsets.zero,
-                  minimumSize: const Size(38, 38),
+                  minimumSize: const Size.square(controlHeight),
+                  fixedSize: const Size.square(controlHeight),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
                 child: refreshing
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
+                    ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
                     : const Icon(Icons.refresh_rounded, size: 18),
               ),
             ),
@@ -136,7 +161,7 @@ class AppSearchField extends StatefulWidget {
   const AppSearchField({
     super.key,
     required this.controller,
-    this.hint = 'Rechercher...',
+    this.hint = 'Rechercher',
     this.onChanged,
     this.onSubmitted,
     this.onCleared,
@@ -175,17 +200,23 @@ class _AppSearchFieldState extends State<AppSearchField> {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 38,
+      height: AppPageHeader.controlHeight,
       child: TextField(
         controller: widget.controller,
         onChanged: widget.onChanged,
         onSubmitted: widget.onSubmitted,
         style: AppText.body,
+        textAlignVertical: TextAlignVertical.center,
+        expands: true,
+        maxLines: null,
+        minLines: null,
         decoration: InputDecoration(
           hintText: widget.hint,
-          prefixIcon: const Icon(Icons.search_rounded, size: 18),
-          prefixIconConstraints: const BoxConstraints(minWidth: 36),
-          contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 0),
+          isDense: true,
+          prefixIcon: const Icon(Icons.search_rounded, size: 20),
+          prefixIconConstraints: const BoxConstraints(minWidth: 42, minHeight: AppPageHeader.controlHeight),
+          suffixIconConstraints: const BoxConstraints(minWidth: 36, minHeight: AppPageHeader.controlHeight),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           suffixIcon: widget.controller.text.isEmpty
               ? null
               : IconButton(
@@ -215,21 +246,16 @@ class AppToolbar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       decoration: BoxDecoration(
         color: AppColor.surface,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppColor.border),
       ),
       child: Row(
         children: [
           Expanded(
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: children,
-            ),
+            child: Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: children),
           ),
           for (final t in trailing) ...[const SizedBox(width: 8), t],
         ],
@@ -266,17 +292,17 @@ class AppFilterDropdown<T> extends StatelessWidget {
     final active = value != null;
     return Container(
       width: width,
-      height: 36,
-      padding: const EdgeInsets.only(left: 10, right: 4),
+      height: 44,
+      padding: const EdgeInsets.only(left: 12, right: 4),
       decoration: BoxDecoration(
-        color: active ? AppColor.primarySoft.withValues(alpha: 0.6) : AppColor.surface,
+        color: active ? AppColor.primarySoft : AppColor.surface,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: active ? AppColor.primary.withValues(alpha: 0.5) : AppColor.border),
       ),
       child: Row(
         children: [
           Icon(icon, size: 16, color: active ? AppColor.primary : AppColor.textMuted),
-          const SizedBox(width: 6),
+          const SizedBox(width: 8),
           Expanded(
             child: DropdownButtonHideUnderline(
               child: DropdownButton<T?>(
@@ -315,13 +341,7 @@ class AppDateChip extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback onClear;
 
-  const AppDateChip({
-    super.key,
-    required this.label,
-    required this.value,
-    required this.onTap,
-    required this.onClear,
-  });
+  const AppDateChip({super.key, required this.label, required this.value, required this.onTap, required this.onClear});
 
   @override
   Widget build(BuildContext context) {
@@ -330,14 +350,14 @@ class AppDateChip extends StatelessWidget {
         ? '${value!.day.toString().padLeft(2, '0')}/${value!.month.toString().padLeft(2, '0')}/${value!.year}'
         : label;
     return Material(
-      color: active ? AppColor.primarySoft.withValues(alpha: 0.6) : AppColor.surface,
+      color: active ? AppColor.primarySoft : AppColor.surface,
       borderRadius: BorderRadius.circular(8),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(8),
         child: Container(
-          height: 36,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
+          height: 44,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(8),
             border: Border.all(color: active ? AppColor.primary.withValues(alpha: 0.5) : AppColor.border),
@@ -345,8 +365,8 @@ class AppDateChip extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.calendar_today_rounded, size: 14, color: active ? AppColor.primary : AppColor.textMuted),
-              const SizedBox(width: 6),
+              Icon(Icons.calendar_today_rounded, size: 16, color: active ? AppColor.primary : AppColor.textMuted),
+              const SizedBox(width: 8),
               Text(
                 text,
                 style: active
@@ -358,10 +378,7 @@ class AppDateChip extends StatelessWidget {
                 InkWell(
                   onTap: onClear,
                   borderRadius: BorderRadius.circular(10),
-                  child: const Padding(
-                    padding: EdgeInsets.all(2),
-                    child: Icon(Icons.close_rounded, size: 14),
-                  ),
+                  child: const Padding(padding: EdgeInsets.all(2), child: Icon(Icons.close_rounded, size: 14)),
                 ),
               ],
             ],
@@ -392,22 +409,17 @@ class AppSegmentedTabs<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(3),
+      padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
         color: AppColor.neutralSoft,
-        borderRadius: BorderRadius.circular(9),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(color: AppColor.border),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           for (final v in values)
-            _Segment(
-              label: label(v),
-              count: count?.call(v),
-              selected: v == selected,
-              onTap: () => onChanged(v),
-            ),
+            _Segment(label: label(v), count: count?.call(v), selected: v == selected, onTap: () => onChanged(v)),
         ],
       ),
     );
@@ -425,16 +437,16 @@ class _Segment extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: selected ? AppColor.surface : Colors.transparent,
-      borderRadius: BorderRadius.circular(7),
+      borderRadius: BorderRadius.circular(6),
       elevation: 0,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(7),
+        borderRadius: BorderRadius.circular(6),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
           decoration: selected
               ? BoxDecoration(
-                  borderRadius: BorderRadius.circular(7),
+                  borderRadius: BorderRadius.circular(6),
                   border: Border.all(color: AppColor.border),
                 )
               : null,
@@ -444,27 +456,19 @@ class _Segment extends StatelessWidget {
               Text(
                 label,
                 style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  fontSize: 13,
+                  fontWeight: selected ? FontWeight.w500 : FontWeight.w400,
                   color: selected ? AppColor.textPrimary : AppColor.slate500,
                 ),
               ),
               if (count != null) ...[
-                const SizedBox(width: 6),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                  decoration: BoxDecoration(
-                    color: selected ? AppColor.primarySoft : AppColor.surface,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    '$count',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: selected ? AppColor.primary : AppColor.slate500,
-                      fontFeatures: AppText.tabular,
-                    ),
+                const SizedBox(width: 8),
+                Text(
+                  '$count',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: selected ? AppColor.textSecondary : AppColor.textMuted,
+                    fontFeatures: AppText.tabular,
                   ),
                 ),
               ],

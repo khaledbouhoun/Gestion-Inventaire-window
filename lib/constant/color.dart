@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Slate & cyan ERP palette.
+/// Softel palette: Softel cyan-blue on slate, with semantic tones.
 ///
 /// The legacy names (`black`, `grey`, `primaryColor`, `redColor`,
 /// `secendcolor`, ...) are kept as aliases so existing call sites keep
@@ -16,10 +16,19 @@ class AppColor {
   static const Color borderStrong = Color(0xFFCBD5E1);
   static const Color rowHover = Color(0xFFF1F5F9);
 
-  // --- Brand --------------------------------------------------------------
-  static const Color primary = Color(0xFF0EA5E9);
-  static const Color primaryDark = Color(0xFF1FA1C9);
+  // --- Softel brand -----------------------------------------------------
+  /// Softel cyan-blue. Brand mark, active states, selections, focus rings.
+  static const Color primary = Color(0xFF009EE0);
+  /// Darker Softel blue. Filled buttons and accent text (white text on it
+  /// passes 4.5:1, which #009EE0 does not).
+  static const Color primaryDark = Color(0xFF0369A1);
+  /// Mid Softel blue for links / info accents.
+  static const Color primaryMid = Color(0xFF0284C7);
+  /// Soft Softel blue highlight (selected rows, active filters).
   static const Color primarySoft = Color(0xFFE0F2FE);
+
+  /// Excel export green.
+  static const Color excel = Color(0xFF16A34A);
 
   // --- Slate text / sidebar ----------------------------------------------
   static const Color slate900 = Color(0xFF0F172A);
@@ -43,6 +52,8 @@ class AppColor {
   static const Color infoSoft = Color(0xFFE0F2FE);
   static const Color neutral = Color(0xFF475569);
   static const Color neutralSoft = Color(0xFFF1F5F9);
+  static const Color violet = Color(0xFF7C3AED);
+  static const Color violetSoft = Color(0xFFEDE9FE);
 
   // --- Legacy aliases -----------------------------------------------------
   static const Color black = slate900;

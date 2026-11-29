@@ -14,6 +14,10 @@ class AppKpiCard extends StatelessWidget {
   final VoidCallback? onTap;
   final bool selected;
 
+  /// Full-color variant: tinted icon tile, tone-colored figure and a tone
+  /// accent bar. Used where status colors carry the meaning (État Inventaire).
+  final bool vivid;
+
   const AppKpiCard({
     super.key,
     required this.icon,
@@ -23,25 +27,33 @@ class AppKpiCard extends StatelessWidget {
     this.caption,
     this.onTap,
     this.selected = false,
+    this.vivid = false,
   });
 
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: selected ? tone.bg.withValues(alpha: 0.55) : AppColor.surface,
+      color: selected
+          ? (vivid ? tone.bg : AppColor.surfaceMuted)
+          : AppColor.surface,
       borderRadius: BorderRadius.circular(10),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(10),
         mouseCursor: onTap == null ? MouseCursor.defer : SystemMouseCursors.click,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: selected ? tone.fg : AppColor.border,
-              width: selected ? 1.5 : 1,
-            ),
+            border: vivid
+                ? Border.all(
+                    color: selected ? tone.fg : tone.fg.withValues(alpha: 0.35),
+                    width: selected ? 2 : 1,
+                  )
+                : Border.all(
+                    color: selected ? AppColor.primary : AppColor.border,
+                    width: selected ? 1.5 : 1,
+                  ),
           ),
           child: Row(
             children: [
@@ -49,10 +61,11 @@ class AppKpiCard extends StatelessWidget {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: tone.bg,
+                  color: vivid ? tone.fg : AppColor.surfaceMuted,
                   borderRadius: BorderRadius.circular(8),
+                  border: vivid ? null : Border.all(color: AppColor.border),
                 ),
-                child: Icon(icon, size: 18, color: tone.fg),
+                child: Icon(icon, size: 18, color: vivid ? Colors.white : AppColor.slate500),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -61,12 +74,12 @@ class AppKpiCard extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      label.toUpperCase(),
+                      label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppText.sectionLabel.copyWith(color: AppColor.slate500),
+                      style: AppText.muted,
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 4),
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.baseline,
                       textBaseline: TextBaseline.alphabetic,
@@ -76,22 +89,24 @@ class AppKpiCard extends StatelessWidget {
                             value,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 19,
-                              fontWeight: FontWeight.w700,
-                              color: AppColor.textPrimary,
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w500,
+                              color: vivid || tone == AppTone.danger || tone == AppTone.warning
+                                  ? tone.fg
+                                  : AppColor.textPrimary,
                               fontFeatures: AppText.tabular,
                             ),
                           ),
                         ),
                         if (caption != null) ...[
-                          const SizedBox(width: 6),
+                          const SizedBox(width: 8),
                           Flexible(
                             child: Text(
                               caption!,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: AppText.muted.copyWith(fontSize: 11.5),
+                              style: AppText.muted,
                             ),
                           ),
                         ],

@@ -76,7 +76,7 @@ class UserPage extends StatelessWidget {
                           backgroundColor: AppColor.primarySoft,
                           child: Text(
                             u.usrNom.isEmpty ? '?' : u.usrNom[0].toUpperCase(),
-                            style: const TextStyle(color: AppColor.primary, fontWeight: FontWeight.w700, fontSize: 13),
+                            style: const TextStyle(color: AppColor.primary, fontWeight: FontWeight.w500, fontSize: 13),
                           ),
                         ),
                         const SizedBox(width: 10),
