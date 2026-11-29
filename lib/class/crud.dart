@@ -47,8 +47,24 @@ class Crud {
     }
   }
 
+  /// Identical GETs already in flight (e.g. two pages loading /invontaies at
+  /// startup) share one network request.
+  final Map<String, Future<Response>> _inFlightGets = {};
+
   /// GET request with timeout
-  Future<Response> get(String linkurl) async {
+  Future<Response> get(String linkurl) {
+    final pending = _inFlightGets[linkurl];
+    if (pending != null) return pending;
+    // Block body on purpose: Map.remove returns the removed Future (this very
+    // one), and whenComplete waits on a returned Future -> self-deadlock.
+    final future = _get(linkurl).whenComplete(() {
+      _inFlightGets.remove(linkurl);
+    });
+    _inFlightGets[linkurl] = future;
+    return future;
+  }
+
+  Future<Response> _get(String linkurl) async {
     if (await checkInternet()) {
       try {
         var response = await http
@@ -141,12 +157,15 @@ class Crud {
   }
 
   /// IMPORT request (multipart file upload) with timeout
-  Future<Response> import(String linkurl, File file) async {
+  Future<Response> import(String linkurl, File file, {Map<String, String> fields = const {}}) async {
     if (await checkInternet()) {
       var uri = Uri.parse(linkurl);
       var request = http.MultipartRequest('POST', uri);
       request.headers['X-API-KEY'] = _apiKey;
       request.headers['Accept'] = 'application/json';
+
+      // Extra form fields (e.g. CSV column mapping)
+      request.fields.addAll(fields);
 
       // Attach the file
       request.files.add(

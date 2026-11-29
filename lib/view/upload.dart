@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:invontaire_win/constant/color.dart';
 import 'package:invontaire_win/constant/theme.dart';
+import 'package:invontaire_win/controllers/settings_controller.dart';
 import 'package:invontaire_win/controllers/upload_controller.dart';
 import 'package:invontaire_win/model/productimport.dart';
 import 'package:invontaire_win/widgets/widgets.dart';
@@ -57,6 +58,9 @@ class _UploadState extends State<Upload> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _dropZone(),
+                  Obx(() => controller.csvHeaders.isEmpty
+                      ? const SizedBox.shrink()
+                      : Padding(padding: const EdgeInsets.only(top: 12), child: _mappingPanel())),
                   const SizedBox(height: 12),
                   Obx(() => _kpis(controller.reasons.toList())),
                   const SizedBox(height: 12),
@@ -125,7 +129,13 @@ class _UploadState extends State<Upload> {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                           decoration: BoxDecoration(color: AppColor.neutralSoft, borderRadius: BorderRadius.circular(4)),
-                          child: const Text('code, designation, qte', style: AppText.code),
+                          child: Text(
+                            () {
+                              final st = Get.find<SettingsController>();
+                              return '${st.codeColumn.value}, ${st.designationColumn.value}, ${st.qteColumn.value}';
+                            }(),
+                            style: AppText.code,
+                          ),
                         ),
                         if (controller.statusMessage.value.isNotEmpty) ...[
                           const SizedBox(width: 12),
@@ -166,7 +176,7 @@ class _UploadState extends State<Upload> {
               ],
               const SizedBox(width: 8),
               ElevatedButton.icon(
-                onPressed: hasFile && !loading
+                onPressed: hasFile && !loading && controller.mappingComplete
                     ? () async {
                         await controller.import();
                         _setFilter('all');
@@ -181,6 +191,133 @@ class _UploadState extends State<Upload> {
           ),
         );
       }),
+    );
+  }
+
+  /// Lets the user pick which CSV header feeds Code / Désignation / Quantité,
+  /// with a preview of the first rows. Pre-filled from Paramètres.
+  Widget _mappingPanel() {
+    final headers = controller.csvHeaders.toList();
+    Widget field(String label, RxString target, {bool required = true}) {
+      final value = target.value.isEmpty ? null : target.value;
+      final missing = required && value == null;
+      return SizedBox(
+        width: 240,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(required ? '$label *' : label, style: AppText.muted),
+            const SizedBox(height: 4),
+            DropdownButtonFormField<String?>(
+              initialValue: value,
+              key: ValueKey('$label-$value-${headers.join('|')}'),
+              isExpanded: true,
+              isDense: true,
+              decoration: InputDecoration(
+                enabledBorder: missing
+                    ? OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        borderSide: const BorderSide(color: AppColor.danger),
+                      )
+                    : null,
+              ),
+              hint: const Text('Choisir une colonne', style: AppText.muted),
+              items: [
+                if (!required) const DropdownMenuItem<String?>(value: null, child: Text('— Aucune —')),
+                for (final h in headers) DropdownMenuItem<String?>(value: h, child: Text(h, overflow: TextOverflow.ellipsis)),
+              ],
+              onChanged: (v) => target.value = v ?? '',
+            ),
+          ],
+        ),
+      );
+    }
+
+    final preview = controller.csvPreview.toList();
+    final idx = {
+      'Code': headers.indexOf(controller.codeColumn.value),
+      'Désignation': headers.indexOf(controller.designationColumn.value),
+      'Quantité': headers.indexOf(controller.qteColumn.value),
+    };
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColor.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColor.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.view_column_outlined, size: 18),
+              const SizedBox(width: 8),
+              const Text('Colonnes du fichier CSV', style: AppText.bodyStrong),
+              const SizedBox(width: 8),
+              Text('${headers.length} colonnes détectées', style: AppText.muted),
+              const Spacer(),
+              TextButton(onPressed: controller.applyDefaultMapping, child: const Text('Valeurs des paramètres')),
+              const SizedBox(width: 8),
+              OutlinedButton.icon(
+                onPressed: controller.saveMappingAsDefault,
+                icon: const Icon(Icons.save_outlined, size: 16),
+                label: const Text('Enregistrer par défaut'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 16,
+            runSpacing: 12,
+            children: [
+              field('Code (prd_no)', controller.codeColumn),
+              field('Désignation (prd_nom)', controller.designationColumn),
+              field('Quantité (prd_qte)', controller.qteColumn, required: false),
+            ],
+          ),
+          if (preview.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Container(
+              decoration: BoxDecoration(
+                border: Border.all(color: AppColor.border),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Table(
+                columnWidths: const {0: FixedColumnWidth(160), 1: FlexColumnWidth(), 2: FixedColumnWidth(100)},
+                children: [
+                  TableRow(
+                    decoration: const BoxDecoration(color: AppColor.primarySoft),
+                    children: [
+                      for (final k in idx.keys)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          child: Text(k, style: AppText.tableHeader.copyWith(color: AppColor.primaryDark)),
+                        ),
+                    ],
+                  ),
+                  for (final r in preview)
+                    TableRow(
+                      decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColor.border))),
+                      children: [
+                        for (final i in idx.values)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                            child: Text(
+                              i < 0 || i >= r.length ? '—' : r[i],
+                              overflow: TextOverflow.ellipsis,
+                              style: i < 0 ? AppText.muted : AppText.code,
+                            ),
+                          ),
+                      ],
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 
