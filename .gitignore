@@ -46,3 +46,6 @@ app.*.map.json
 
 # Local secrets (API key) passed via --dart-define-from-file
 /config/env.json
+
+# Installer build output (Inno Setup)
+/installer/output/
