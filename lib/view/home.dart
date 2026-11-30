@@ -6,9 +6,9 @@ import 'package:invontaire_win/controllers/home_controller.dart';
 
 /// Sidebar groups → page indexes in [HomeController.pageScreenViews].
 const _navGroups = <(String, List<int>)>[
-  ('Opérations', [0, 6, 5]), // Inventaire, État Inventaire, Pointages
+  ('Opérations', [0, 6]), // Inventaire, État Inventaire
   ('Catalogue et QR', [2, 1]), // Articles, Étiquettes
-  ('Administration', [4, 3, 7]), // Emplacements, Utilisateurs, Paramètres
+  ('Administration', [5, 4, 3, 7]), // Pointages, Emplacements, Utilisateurs, Paramètres
 ];
 
 class HomePage extends StatelessWidget {
