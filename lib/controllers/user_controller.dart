@@ -109,9 +109,6 @@ class UserController extends GetxController {
       print(
         "Updating user $userId with lemp: ${selectedLemplacement.value?.lempNo} usr_pas: ${passwordController.text.isEmpty ? 'not changing' : 'changing'}",
       );
-      print(
-        "data send : usr_no $userId usr_nom ${nameController.text.trim()} usr_pas ${passwordController.text.trim()} usr_pntg ${selectedPointage.value?.pntgNo} usr_lemp ${selectedLemplacement.value!.lempNo!}",
-      );
       final response = await crud.post("${AppLink.user}/update", {
         "usr_no": userId,
         "usr_nom": nameController.text.trim(),
