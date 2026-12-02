@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
 
 class Crud {
   // Injected at build time: flutter run --dart-define-from-file=config/env.json
@@ -169,7 +170,15 @@ class Crud {
 
       // Attach the file
       request.files.add(
-        await http.MultipartFile.fromPath('file', file.path, filename: file.path.split(RegExp(r'[/\\]')).last),
+        await http.MultipartFile.fromPath(
+          'file',
+          file.path,
+          filename: file.path.split(RegExp(r'[/\\]')).last,
+          // Without this the part is sent as application/octet-stream.
+          contentType: file.path.toLowerCase().endsWith('.csv')
+              ? MediaType('text', 'csv')
+              : null,
+        ),
       );
 
       try {
