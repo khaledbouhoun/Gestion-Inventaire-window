@@ -95,17 +95,18 @@ class GestqrController extends GetxController {
 
       var response = await crud.get(finalUri.toString());
 
-      if (response.statusCode == 200) {
-        List<dynamic> data = response.body;
-        gestqrs.assignAll(data.map((e) => Gestqr.fromJson(e)));
-        // Re-apply the active search on the fresh data. The search text is
-        // never sent to the API (it matched prd_no exactly and emptied the
-        // list on refresh); it is always filtered locally.
-        _filterLocalData();
-      }
-      // On a non-200 response keep the current list instead of emptying it.
+      // No match (empty list, non-200 or non-list body) => empty list,
+      // never the previous filter's results. The search text is never sent
+      // to the API; it is always filtered locally.
+      final data = response.body;
+      gestqrs.assignAll(
+        response.statusCode == 200 && data is List ? data.map((e) => Gestqr.fromJson(e)) : const <Gestqr>[],
+      );
+      _filterLocalData();
     } catch (e) {
       print("Error: $e");
+      gestqrs.clear();
+      _filterLocalData();
       Get.showSnackbar(
         const GetSnackBar(
           title: "Erreur",

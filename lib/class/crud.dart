@@ -175,9 +175,7 @@ class Crud {
           file.path,
           filename: file.path.split(RegExp(r'[/\\]')).last,
           // Without this the part is sent as application/octet-stream.
-          contentType: file.path.toLowerCase().endsWith('.csv')
-              ? MediaType('text', 'csv')
-              : null,
+          contentType: file.path.toLowerCase().endsWith('.csv') ? MediaType('text', 'csv') : null,
         ),
       );
 

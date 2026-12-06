@@ -123,19 +123,17 @@ class InvontaireController extends GetxController {
       final uri = Uri.parse(AppLink.invontaire).replace(queryParameters: query);
       final res = await crud.get(uri.toString());
 
-      if (res.statusCode == 200) {
-        final list = (res.body as List).map((x) => Invontaire.fromJson(x)).toList();
-        invontaires.assignAll(list);
-
-        // Apply local search filter immediately
-        _filterLocalData();
-      } else {
-        invontaires.clear();
-        filteredList.clear();
-      }
+      // No match (empty list, non-200 or non-list body) => empty list,
+      // never the previous results.
+      final body = res.body;
+      invontaires.assignAll(
+        res.statusCode == 200 && body is List ? body.map((x) => Invontaire.fromJson(x)) : const <Invontaire>[],
+      );
+      _filterLocalData();
     } catch (e) {
       print("Error fetching invontaire: $e");
-      // Optional: Show snackbar
+      invontaires.clear();
+      _filterLocalData();
     } finally {
       isLoading.value = false;
     }

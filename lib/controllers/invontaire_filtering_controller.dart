@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:excel/excel.dart';
 import 'package:collection/collection.dart';
-
 import 'package:invontaire_win/class/crud.dart';
 import 'package:invontaire_win/constant/linkapi.dart';
 import 'package:invontaire_win/controllers/lemplacement_controller.dart';
@@ -71,8 +70,7 @@ class InvontaireFilteringController extends GetxController {
   };
   Map<EtatFilter, int> etatCounts = {for (final f in EtatFilter.values) f: 0};
 
-  List<InvontaireFiltering> rowsFor(EtatFilter f) =>
-      f == EtatFilter.tous ? filteredListFiltering : _byEtat[f]!;
+  List<InvontaireFiltering> rowsFor(EtatFilter f) => f == EtatFilter.tous ? filteredListFiltering : _byEtat[f]!;
 
   /// Active comparison tab (Tous / Conforme / ...).
   final tab = EtatFilter.tous.obs;
@@ -152,19 +150,12 @@ class InvontaireFilteringController extends GetxController {
 
     // Step 2: Apply search filter
     if (query.isNotEmpty) {
-      final parts = query
-          .split(' ')
-          .map((p) => p.trim())
-          .where((p) => p.isNotEmpty)
-          .toList();
+      final parts = query.split(' ').map((p) => p.trim()).where((p) => p.isNotEmpty).toList();
 
       // Search inside the status-filtered list, not the full list.
       filteredList = filteredList.where((item) {
-        final text = '${item.invFelPrdNo ?? ''} ${item.invFelPrdNom ?? ''}'
-            .toLowerCase();
-        return parts.length > 1
-            ? parts.every(text.contains)
-            : text.contains(query);
+        final text = '${item.invFelPrdNo ?? ''} ${item.invFelPrdNom ?? ''}'.toLowerCase();
+        return parts.length > 1 ? parts.every(text.contains) : text.contains(query);
       }).toList();
     }
 
@@ -175,10 +166,7 @@ class InvontaireFilteringController extends GetxController {
     for (final x in filteredList) {
       _byEtat[etatBucket(x)]!.add(x);
     }
-    etatCounts = {
-      for (final f in EtatFilter.values) f: _byEtat[f]!.length,
-      EtatFilter.tous: filteredList.length,
-    };
+    etatCounts = {for (final f in EtatFilter.values) f: _byEtat[f]!.length, EtatFilter.tous: filteredList.length};
 
     // Step 4: Assign filtered list (triggers the Obx rebuild)
     filteredListFiltering.assignAll(filteredList);
@@ -206,8 +194,11 @@ class InvontaireFilteringController extends GetxController {
       final from = dateFrom.value;
       final to = dateTo.value == null
           ? null
-          : DateTime(dateTo.value!.year, dateTo.value!.month, dateTo.value!.day)
-              .add(const Duration(days: 1)); // inclusive end day
+          : DateTime(
+              dateTo.value!.year,
+              dateTo.value!.month,
+              dateTo.value!.day,
+            ).add(const Duration(days: 1)); // inclusive end day
       final filtered = _rawLines.where((x) {
         if (selectedLempNo.value != null && x.invLempNo != selectedLempNo.value) return false;
         if (selectedUsrNo.value != null && x.invUsrNo != selectedUsrNo.value) return false;
@@ -221,13 +212,14 @@ class InvontaireFilteringController extends GetxController {
       final grouped = groupBy(filtered, (Invontaire x) => x.invPrdNo ?? "_");
 
       // Convert to InvontaireFiltering
-      invontaireFilterings.value = grouped.values
-          .map((list) => InvontaireFiltering.fromInvontaires(list))
-          .toList();
+      invontaireFilterings.value = grouped.values.map((list) => InvontaireFiltering.fromInvontaires(list)).toList();
 
       _filterLocalData();
     } catch (e) {
       print("Failed to fetch Invontaire: $e");
+      // Never leave the previous results on screen after a failed filter pass.
+      invontaireFilterings.clear();
+      _filterLocalData();
     } finally {
       isLoading.value = false;
     }
@@ -245,8 +237,7 @@ class InvontaireFilteringController extends GetxController {
     final settings = Get.find<SettingsController>();
     final stock = Get.find<ProductController>().stockByPrdNo;
     CellValue num(double? v) => v == null ? TextCellValue('') : DoubleCellValue(v);
-    double? ecart(InvontaireFiltering x) =>
-        x.invFelP1 == null || x.invFelP2 == null ? null : x.invFelP2! - x.invFelP1!;
+    double? ecart(InvontaireFiltering x) => x.invFelP1 == null || x.invFelP2 == null ? null : x.invFelP2! - x.invFelP1!;
 
     final columns = <ExcelColumn<InvontaireFiltering>>[
       ExcelColumn('code', headerFor(t, 'code'), 15, (x) => TextCellValue(x.invFelPrdNo ?? '')),
@@ -273,8 +264,9 @@ class InvontaireFilteringController extends GetxController {
     final lempName = selectedLempNo.value != null
         ? "_${lemplacementController.lemplacements.firstWhere((x) => x.lempNo == selectedLempNo.value).lempNom}"
         : '';
-    return tempExportPath(Get.find<SettingsController>()
-        .exportFileName(ExportType.etat, "etat_inventaire${lempName}_$timestamp.xlsx"));
+    return tempExportPath(
+      Get.find<SettingsController>().exportFileName(ExportType.etat, "etat_inventaire${lempName}_$timestamp.xlsx"),
+    );
   }
 
   // ----------------------------
