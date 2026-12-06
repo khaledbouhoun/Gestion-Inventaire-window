@@ -53,8 +53,9 @@ void main() {
       expect(inv.invDate, DateTime(2026, 1, 15, 10));
     });
 
-    test('invalid expression yields 0', () {
-      expect(Invontaire.fromJson({'inv_exp': '2*('}).invQte, 0.0);
+    test('invalid expression yields no quantity (null), never 0', () {
+      expect(Invontaire.fromJson({'inv_exp': '2*('}).invQte, isNull, reason: 'invalid expression: no misleading 0');
+      expect(Invontaire.fromJson({'inv_exp': '2,5*(4-1)'}).invQte, 7.5);
     });
   });
 

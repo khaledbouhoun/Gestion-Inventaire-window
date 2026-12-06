@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
+import 'package:invontaire_win/class/admin_session.dart';
 
 class Crud {
   // Injected at build time: flutter run --dart-define-from-file=config/env.json
@@ -16,6 +17,19 @@ class Crud {
   DateTime? _lastInternetCheckTime;
   static const Duration _internetCheckCacheDuration = Duration(seconds: 10);
 
+  /// Shared key (client filter) + the administrator's personal token.
+  static Map<String, String> get _headers => {
+    'Content-Type': 'application/json',
+    'Accept': 'application/json',
+    'X-API-KEY': _apiKey,
+    if (AdminSession.isLoggedIn) 'Authorization': 'Bearer ${AdminSession.token}',
+  };
+
+  static Response _answer(int status, dynamic body) {
+    if (AdminSession.isSessionRejected(status, body)) AdminSession.onExpired?.call();
+    return Response(statusCode: status, body: body);
+  }
+
   // Request timeout configuration
   static const Duration _requestTimeout = Duration(seconds: 30);
 
@@ -26,7 +40,7 @@ class Crud {
         var response = await http
             .post(
               Uri.parse(linkurl),
-              headers: {'Content-Type': 'application/json', 'Accept': 'application/json', 'X-API-KEY': _apiKey},
+              headers: _headers,
               body: jsonEncode(data),
             )
             .timeout(_requestTimeout);
@@ -34,7 +48,7 @@ class Crud {
         print("POST Request URL: $linkurl");
         print("Status Code: ${response.statusCode}");
 
-        return Response(statusCode: response.statusCode, body: jsonDecode(response.body));
+        return _answer(response.statusCode, jsonDecode(response.body));
       } on TimeoutException {
         print("Request timeout for: $linkurl");
         throw Exception('Request timeout');
@@ -71,14 +85,14 @@ class Crud {
         var response = await http
             .get(
               Uri.parse(linkurl),
-              headers: {'Content-Type': 'application/json', 'Accept': 'application/json', 'X-API-KEY': _apiKey},
+              headers: _headers,
             )
             .timeout(_requestTimeout);
 
         print("GET Request URL: $linkurl");
         print("Status Code: ${response.statusCode}");
 
-        return Response(statusCode: response.statusCode, body: jsonDecode(response.body));
+        return _answer(response.statusCode, jsonDecode(response.body));
       } on TimeoutException {
         print("Request timeout for: $linkurl");
         throw Exception('Request timeout');
@@ -135,7 +149,7 @@ class Crud {
         var response = await http
             .delete(
               Uri.parse(linkurl),
-              headers: {'Content-Type': 'application/json', 'Accept': 'application/json', 'X-API-KEY': _apiKey},
+              headers: _headers,
             )
             .timeout(_requestTimeout);
 
@@ -143,7 +157,7 @@ class Crud {
         print("Status Code: ${response.statusCode}");
         print("Response Body: ${response.body}");
 
-        return Response(statusCode: response.statusCode, body: jsonDecode(response.body));
+        return _answer(response.statusCode, jsonDecode(response.body));
       } on TimeoutException {
         print("Request timeout for: $linkurl");
         throw Exception('Request timeout');
@@ -164,6 +178,7 @@ class Crud {
       var request = http.MultipartRequest('POST', uri);
       request.headers['X-API-KEY'] = _apiKey;
       request.headers['Accept'] = 'application/json';
+      if (AdminSession.isLoggedIn) request.headers['Authorization'] = 'Bearer ${AdminSession.token}';
 
       // Extra form fields (e.g. CSV column mapping)
       request.fields.addAll(fields);
@@ -187,7 +202,7 @@ class Crud {
         print("Status Code: ${response.statusCode}");
         print("Response Body: ${response.body}");
 
-        return Response(statusCode: response.statusCode, body: jsonDecode(response.body));
+        return _answer(response.statusCode, jsonDecode(response.body));
       } on TimeoutException {
         print("Request timeout for: $linkurl");
         throw Exception('Request timeout');
