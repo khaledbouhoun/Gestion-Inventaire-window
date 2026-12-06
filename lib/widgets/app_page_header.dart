@@ -290,45 +290,59 @@ class AppFilterDropdown<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final active = value != null;
+    final lead = Icon(icon, size: 16, color: active ? AppColor.primary : AppColor.textMuted);
+    Widget withIcon(Widget child) => Row(
+      children: [
+        lead,
+        const SizedBox(width: 8),
+        Expanded(child: child),
+      ],
+    );
     return Container(
       width: width,
       height: 44,
-      padding: const EdgeInsets.only(left: 12, right: 4),
       decoration: BoxDecoration(
         color: active ? AppColor.primarySoft : AppColor.surface,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: active ? AppColor.primary.withValues(alpha: 0.5) : AppColor.border),
       ),
-      child: Row(
-        children: [
-          Icon(icon, size: 16, color: active ? AppColor.primary : AppColor.textMuted),
-          const SizedBox(width: 8),
-          Expanded(
-            child: DropdownButtonHideUnderline(
-              child: DropdownButton<T?>(
-                value: value,
-                isExpanded: true,
-                isDense: true,
-                borderRadius: BorderRadius.circular(8),
-                icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 18),
-                style: AppText.body,
-                hint: Text(label, style: AppText.muted.copyWith(fontSize: 13)),
-                items: [
-                  DropdownMenuItem<T?>(
-                    value: null,
-                    child: Text('$label : $allLabel', style: AppText.muted.copyWith(fontSize: 13)),
-                  ),
-                  for (final it in items)
-                    DropdownMenuItem<T?>(
-                      value: it,
-                      child: Text(itemLabel(it), overflow: TextOverflow.ellipsis),
-                    ),
-                ],
-                onChanged: onChanged,
+      // The dropdown fills the whole box so any click inside it opens the
+      // menu, not only a click on the text.
+      child: DropdownButtonHideUnderline(
+        child: SizedBox.expand(
+          child: DropdownButton<T?>(
+            value: value,
+            isExpanded: true,
+            isDense: true,
+            padding: const EdgeInsets.only(left: 12, right: 4),
+            borderRadius: BorderRadius.circular(8),
+            icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 18),
+            style: AppText.body,
+            hint: withIcon(Text(label, style: AppText.muted.copyWith(fontSize: 13), overflow: TextOverflow.ellipsis)),
+            selectedItemBuilder: (_) => [
+              withIcon(
+                Text(
+                  '$label : $allLabel',
+                  style: AppText.muted.copyWith(fontSize: 13),
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
-            ),
+              for (final it in items) withIcon(Text(itemLabel(it), overflow: TextOverflow.ellipsis)),
+            ],
+            items: [
+              DropdownMenuItem<T?>(
+                value: null,
+                child: Text('$label : $allLabel', style: AppText.muted.copyWith(fontSize: 13)),
+              ),
+              for (final it in items)
+                DropdownMenuItem<T?>(
+                  value: it,
+                  child: Text(itemLabel(it), overflow: TextOverflow.ellipsis),
+                ),
+            ],
+            onChanged: onChanged,
           ),
-        ],
+        ),
       ),
     );
   }
