@@ -155,7 +155,6 @@ class Crud {
 
         print("DELETE Request URL: $linkurl");
         print("Status Code: ${response.statusCode}");
-        print("Response Body: ${response.body}");
 
         return _answer(response.statusCode, jsonDecode(response.body));
       } on TimeoutException {
@@ -200,7 +199,6 @@ class Crud {
 
         print("IMPORT Request URL: $linkurl");
         print("Status Code: ${response.statusCode}");
-        print("Response Body: ${response.body}");
 
         return _answer(response.statusCode, jsonDecode(response.body));
       } on TimeoutException {
