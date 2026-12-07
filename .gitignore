@@ -49,3 +49,7 @@ app.*.map.json
 
 # Installer build output (Inno Setup)
 /installer/output/
+
+# Database dumps never belong in this repository
+*.sql
+*.sql.gz
