@@ -14,8 +14,7 @@ final NumberFormat _frNumber = NumberFormat('#,##0.##', 'fr_FR');
 
 /// Formats a number the French way: space as thousands separator, comma as
 /// decimal separator, no trailing zeros (1234.5 -> "1 234,5", 5.0 -> "5").
-String formatQte(num value) =>
-    _frNumber.format(value).replaceAll(' ', ' ');
+String formatQte(num value) => _frNumber.format(value).replaceAll(' ', ' ');
 
 /// Short alias for display counts.
 String fmtNum(num value) => formatQte(value);
