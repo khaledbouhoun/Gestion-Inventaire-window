@@ -1,3 +1,4 @@
+import 'package:invontaire_win/model/product.dart' show fmtNum;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:invontaire_win/constant/color.dart';
@@ -29,7 +30,7 @@ class LemplacementPage extends StatelessWidget {
         Obx(() => AppPageHeader(
               icon: Icons.place_outlined,
               title: 'Emplacements',
-              subtitle: Text('${controller.lemplacements.length} emplacements configurés'),
+              subtitle: Text('${fmtNum(controller.lemplacements.length)} emplacements configurés'),
               searchController: _search,
               searchHint: 'Rechercher un emplacement...',
               onSearchChanged: (v) => controller.searchQuery.value = v,
@@ -63,7 +64,7 @@ class LemplacementPage extends StatelessWidget {
                         )
                       : null,
                 ),
-                footer: Text('${items.length} emplacements', style: AppText.muted),
+                footer: Text('${fmtNum(items.length)} emplacements', style: AppText.muted),
                 onRowTap: (i) => _openForm(items[i]),
                 cellsBuilder: (context, i) {
                   final l = items[i];
@@ -78,7 +79,7 @@ class LemplacementPage extends StatelessWidget {
                       ],
                     ),
                     AppStatusBadge(
-                      label: '$n agent${n > 1 ? 's' : ''}',
+                      label: '${fmtNum(n)} agent${n > 1 ? 's' : ''}',
                       tone: n > 0 ? AppTone.info : AppTone.neutral,
                       icon: Icons.person_outline_rounded,
                     ),

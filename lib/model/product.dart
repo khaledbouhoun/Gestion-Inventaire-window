@@ -1,3 +1,5 @@
+import 'package:intl/intl.dart';
+
 /// Parses a quantity that the API may send as a number, a numeric string,
 /// an empty string or null.
 double? parseQte(dynamic value) {
@@ -8,11 +10,15 @@ double? parseQte(dynamic value) {
   return double.tryParse(text);
 }
 
-/// Formats a quantity without a trailing ".0" for whole numbers (5.0 -> "5", 2.5 -> "2.5").
-String formatQte(double value) {
-  if (value == value.truncateToDouble()) return value.toInt().toString();
-  return value.toStringAsFixed(2).replaceFirst(RegExp(r'0+$'), '').replaceFirst(RegExp(r'\.$'), '');
-}
+final NumberFormat _frNumber = NumberFormat('#,##0.##', 'fr_FR');
+
+/// Formats a number the French way: space as thousands separator, comma as
+/// decimal separator, no trailing zeros (1234.5 -> "1 234,5", 5.0 -> "5").
+String formatQte(num value) =>
+    _frNumber.format(value).replaceAll(' ', ' ');
+
+/// Short alias for display counts.
+String fmtNum(num value) => formatQte(value);
 
 class Product {
   final String prdNo;

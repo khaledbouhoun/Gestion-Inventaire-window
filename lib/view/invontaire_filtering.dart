@@ -10,7 +10,7 @@ import 'package:invontaire_win/model/invontairefiltering.dart';
 import 'package:invontaire_win/model/lemplacement.dart';
 import 'package:invontaire_win/model/pointage.dart';
 import 'package:invontaire_win/model/user.dart';
-import 'package:invontaire_win/model/product.dart' show formatQte;
+import 'package:invontaire_win/model/product.dart' show formatQte, fmtNum;
 import 'package:invontaire_win/widgets/widgets.dart';
 
 class InvontaireFilteringPage extends StatelessWidget {
@@ -39,8 +39,8 @@ class InvontaireFilteringPage extends StatelessWidget {
           () => AppPageHeader(
             icon: Icons.analytics_outlined,
             title: 'État Inventaire',
-            subtitle: Text('Comparaison Pointage 1 / Pointage 2 · ${controller.invontaireFilterings.length} articles'
-                '${controller.selected.isEmpty ? '' : ' · ${controller.selectedItems.length} sélectionnée(s)'}'),
+            subtitle: Text('Comparaison Pointage 1 / Pointage 2 · ${fmtNum(controller.invontaireFilterings.length)} articles'
+                '${controller.selected.isEmpty ? '' : ' · ${fmtNum(controller.selectedItems.length)} sélectionnée(s)'}'),
             searchController: controller.searchCtrl,
             onSearchChanged: controller.onSearchChanged,
             searchHint: 'Code ou désignation',
@@ -161,7 +161,7 @@ class InvontaireFilteringPage extends StatelessWidget {
       icon: icon,
       tone: tone,
       label: f.label,
-      value: '${counts[f]}',
+      value: fmtNum(counts[f] ?? 0),
       vivid: true,
       selected: controller.tab.value == f,
       onTap: () => controller.tab.value = controller.tab.value == f ? EtatFilter.tous : f,
@@ -205,7 +205,7 @@ class InvontaireFilteringPage extends StatelessWidget {
       isRowSelected: (i) => sel.contains(key(rows[i])),
       footer: Row(
         children: [
-          Text('${rows.length} articles affichés${selCount > 0 ? ' · $selCount sélectionnée(s)' : ''}', style: AppText.muted),
+          Text('${fmtNum(rows.length)} articles affichés${selCount > 0 ? ' · ${fmtNum(selCount)} sélectionnée(s)' : ''}', style: AppText.muted),
           const Spacer(),
           if (selCount > 0)
             TextButton(onPressed: sel.clear, child: Text('Désélectionner ($selCount)')),
@@ -311,7 +311,7 @@ class InvontaireFilteringPage extends StatelessWidget {
                       Text(title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white)),
                       const Spacer(),
                       Text(
-                        '${items?.length ?? 0} comptage(s)',
+                        '${fmtNum(items?.length ?? 0)} comptage(s)',
                         style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.85)),
                       ),
                     ],

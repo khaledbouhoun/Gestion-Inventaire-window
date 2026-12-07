@@ -8,7 +8,7 @@ import 'package:invontaire_win/controllers/product_controller.dart';
 import 'package:invontaire_win/model/invontaire.dart';
 import 'package:invontaire_win/model/lemplacement.dart';
 import 'package:invontaire_win/model/pointage.dart';
-import 'package:invontaire_win/model/product.dart' show formatQte;
+import 'package:invontaire_win/model/product.dart' show formatQte, fmtNum;
 import 'package:invontaire_win/model/user.dart';
 import 'package:invontaire_win/widgets/widgets.dart';
 
@@ -39,9 +39,9 @@ class InvontairePage extends StatelessWidget {
               icon: Icons.fact_check_outlined,
               title: 'Inventaire',
               subtitle: Text(
-                '${controller.filteredList.length} lignes de comptage'
+                '${fmtNum(controller.filteredList.length)} lignes de comptage'
                 '${controller.hasActiveFilters ? ' · filtres actifs' : ''}'
-                '${controller.selected.isEmpty ? '' : ' · ${controller.selectedItems.length} sélectionnée(s)'}',
+                '${controller.selected.isEmpty ? '' : ' · ${fmtNum(controller.selectedItems.length)} sélectionnée(s)'}',
               ),
               searchController: controller.searchCtrl,
               onSearchChanged: controller.onSearchChanged,
@@ -104,7 +104,7 @@ class InvontairePage extends StatelessWidget {
         AppKpiCard(
           icon: Icons.list_alt_rounded,
           label: 'Lignes comptées',
-          value: '${rows.length}',
+          value: fmtNum(rows.length),
           caption: '$articles articles',
         ),
         AppKpiCard(
@@ -226,7 +226,7 @@ class InvontairePage extends StatelessWidget {
       isRowSelected: (i) => sel.contains(key(rows[i])),
       footer: Row(
         children: [
-          Text('${rows.length} lignes${selCount > 0 ? ' · $selCount sélectionnée(s)' : ''}', style: AppText.muted),
+          Text('${fmtNum(rows.length)} lignes${selCount > 0 ? ' · ${fmtNum(selCount)} sélectionnée(s)' : ''}', style: AppText.muted),
           const Spacer(),
           if (selCount > 0)
             TextButton(onPressed: sel.clear, child: Text('Désélectionner ($selCount)')),

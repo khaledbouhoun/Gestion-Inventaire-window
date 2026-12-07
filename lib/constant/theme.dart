@@ -6,41 +6,17 @@ import 'package:invontaire_win/constant/color.dart';
 class AppText {
   AppText._();
 
-  static const List<FontFeature> tabular = [FontFeature.tabularFigures()];
+  static const List<FontFeature> tabular = [FontFeature.proportionalFigures()];
 
   // Type scale: 11 · 12 · 13 · 14 · 16 · 20. Weights 400 / 500 / 600.
-  static const TextStyle pageTitle = TextStyle(
-    fontSize: 20,
-    fontWeight: FontWeight.w600,
-    color: AppColor.textPrimary,
-  );
-  static const TextStyle pageSubtitle = TextStyle(
-    fontSize: 12,
-    color: AppColor.textSecondary,
-  );
-  static const TextStyle sectionLabel = TextStyle(
-    fontSize: 12,
-    fontWeight: FontWeight.w500,
-    color: AppColor.textMuted,
-  );
-  static const TextStyle tableHeader = TextStyle(
-    fontSize: 12,
-    fontWeight: FontWeight.w500,
-    color: AppColor.slate500,
-  );
-  static const TextStyle body = TextStyle(
-    fontSize: 13,
-    color: AppColor.textPrimary,
-  );
-  static const TextStyle bodyStrong = TextStyle(
-    fontSize: 13,
-    fontWeight: FontWeight.w500,
-    color: AppColor.textPrimary,
-  );
-  static const TextStyle muted = TextStyle(
-    fontSize: 12,
-    color: AppColor.textSecondary,
-  );
+  static const TextStyle pageTitle = TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: AppColor.textPrimary);
+  static const TextStyle pageSubtitle = TextStyle(fontSize: 12, color: AppColor.textSecondary);
+  static const TextStyle sectionLabel = TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: AppColor.textMuted);
+  static const TextStyle tableHeader = TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: AppColor.slate500);
+  static const TextStyle body = TextStyle(fontSize: 13, color: AppColor.textPrimary);
+  static const TextStyle bodyStrong = TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: AppColor.textPrimary);
+  static const TextStyle muted = TextStyle(fontSize: 12, color: AppColor.textSecondary);
+
   /// Shelf-label style for article / location codes — the app's signature.
   static const TextStyle code = TextStyle(
     fontSize: 12,
@@ -111,12 +87,8 @@ class AppTheme {
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
         border: outline,
         enabledBorder: outline,
-        focusedBorder: outline.copyWith(
-          borderSide: const BorderSide(color: AppColor.primary, width: 1.5),
-        ),
-        errorBorder: outline.copyWith(
-          borderSide: const BorderSide(color: AppColor.danger),
-        ),
+        focusedBorder: outline.copyWith(borderSide: const BorderSide(color: AppColor.primary, width: 1.5)),
+        errorBorder: outline.copyWith(borderSide: const BorderSide(color: AppColor.danger)),
         labelStyle: const TextStyle(color: AppColor.textSecondary, fontSize: 14),
         hintStyle: const TextStyle(color: AppColor.textMuted, fontSize: 14),
         prefixIconColor: AppColor.textMuted,
@@ -176,10 +148,7 @@ class AppTheme {
         ),
       ),
       tooltipTheme: TooltipThemeData(
-        decoration: BoxDecoration(
-          color: AppColor.slate900,
-          borderRadius: BorderRadius.circular(6),
-        ),
+        decoration: BoxDecoration(color: AppColor.slate900, borderRadius: BorderRadius.circular(6)),
         textStyle: const TextStyle(color: Colors.white, fontSize: 12),
         waitDuration: const Duration(milliseconds: 400),
       ),

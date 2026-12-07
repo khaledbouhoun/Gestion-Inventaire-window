@@ -1,3 +1,4 @@
+import 'package:invontaire_win/model/product.dart' show fmtNum;
 import 'package:flutter/material.dart';
 import 'package:invontaire_win/constant/color.dart';
 import 'package:invontaire_win/constant/theme.dart';
@@ -478,7 +479,7 @@ class _Segment extends StatelessWidget {
               if (count != null) ...[
                 const SizedBox(width: 8),
                 Text(
-                  '$count',
+                  fmtNum(count ?? 0),
                   style: TextStyle(
                     fontSize: 12,
                     color: selected ? AppColor.textSecondary : AppColor.textMuted,

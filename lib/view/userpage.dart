@@ -1,3 +1,4 @@
+import 'package:invontaire_win/model/product.dart' show fmtNum;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:invontaire_win/constant/color.dart';
@@ -32,7 +33,7 @@ class UserPage extends StatelessWidget {
         Obx(() => AppPageHeader(
               icon: Icons.group_outlined,
               title: 'Utilisateurs',
-              subtitle: Text('${controller.users.length} agents de comptage'),
+              subtitle: Text('${fmtNum(controller.users.length)} agents de comptage'),
               searchController: _search,
               searchHint: 'Rechercher un utilisateur...',
               onSearchChanged: (v) => _query.value = v.trim().toLowerCase(),
@@ -63,7 +64,7 @@ class UserPage extends StatelessWidget {
                   icon: Icons.group_outlined,
                   title: controller.users.isEmpty ? 'Aucun utilisateur' : 'Aucun résultat',
                 ),
-                footer: Text('${items.length} utilisateurs', style: AppText.muted),
+                footer: Text('${fmtNum(items.length)} utilisateurs', style: AppText.muted),
                 onRowTap: (i) => _openForm(items[i]),
                 cellsBuilder: (context, i) {
                   final u = items[i];
