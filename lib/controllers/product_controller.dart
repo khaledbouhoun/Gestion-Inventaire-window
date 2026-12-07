@@ -1,3 +1,4 @@
+import 'package:invontaire_win/class/delete_refusal.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:invontaire_win/class/crud.dart';
@@ -168,7 +169,7 @@ class ProductController extends GetxController {
         products.removeWhere((p) => p.prdNo == prdNo);
         showAppSnackbar('Succès', 'Produit supprimé avec succès', snackPosition: SnackPosition.BOTTOM);
       } else {
-        showAppSnackbar('Erreur', 'Impossible de supprimer le produit', snackPosition: SnackPosition.BOTTOM);
+        showAppSnackbar('Erreur', deleteRefusalMessage('ce produit', response.statusCode ?? 0, response.body), snackPosition: SnackPosition.BOTTOM);
       }
     } catch (e) {
       showAppSnackbar('Erreur', 'Erreur lors de la suppression: $e', snackPosition: SnackPosition.BOTTOM);
