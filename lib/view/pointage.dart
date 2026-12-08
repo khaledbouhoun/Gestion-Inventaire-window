@@ -1,3 +1,4 @@
+import 'package:invontaire_win/model/product.dart' show fmtNum;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:invontaire_win/constant/color.dart';
@@ -29,7 +30,7 @@ class PointagePage extends StatelessWidget {
         Obx(() => AppPageHeader(
               icon: Icons.checklist_rtl_rounded,
               title: 'Pointages',
-              subtitle: Text('${controller.pointages.length} campagnes de comptage'),
+              subtitle: Text('${fmtNum(controller.pointages.length)} campagnes de comptage'),
               searchController: _search,
               searchHint: 'Rechercher un pointage...',
               onSearchChanged: (v) => controller.searchQuery.value = v,
@@ -63,7 +64,7 @@ class PointagePage extends StatelessWidget {
                         )
                       : null,
                 ),
-                footer: Text('${items.length} pointages', style: AppText.muted),
+                footer: Text('${fmtNum(items.length)} pointages', style: AppText.muted),
                 onRowTap: (i) => _openForm(items[i]),
                 cellsBuilder: (context, i) {
                   final p = items[i];
@@ -78,7 +79,7 @@ class PointagePage extends StatelessWidget {
                       ],
                     ),
                     AppStatusBadge(
-                      label: '$n agent${n > 1 ? 's' : ''}',
+                      label: '${fmtNum(n)} agent${n > 1 ? 's' : ''}',
                       tone: n > 0 ? AppTone.info : AppTone.neutral,
                       icon: Icons.person_outline_rounded,
                     ),

@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:invontaire_win/controllers/settings_controller.dart';
 import 'package:invontaire_win/constant/color.dart';
 import 'package:invontaire_win/constant/theme.dart';
 import 'package:invontaire_win/controllers/gestqr_controller.dart';
+import 'package:invontaire_win/controllers/settings_controller.dart';
 import 'package:invontaire_win/model/gestqr.dart';
 import 'package:invontaire_win/model/lemplacement.dart';
+import 'package:invontaire_win/model/product.dart' show fmtNum;
 import 'package:invontaire_win/model/user.dart';
 import 'package:invontaire_win/widgets/widgets.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -35,43 +36,49 @@ class GestqrPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Obx(() => AppPageHeader(
-              icon: Icons.qr_code_2_rounded,
-              title: 'Étiquettes',
-              subtitle: Text('${controller.filteredList.length} étiquettes · ${_selected.length} sélectionnée(s)'),
-              searchController: controller.searchCtrl,
-              searchHint: 'Rechercher produit, ID...',
-              onSearchChanged: controller.onSearchChanged,
-              onSearchSubmitted: controller.onSearchChanged,
-              onRefresh: controller.fetchGestqr,
-              refreshing: controller.isLoading.value,
-            )),
-        Expanded(
-          child: Obx(() => AppExcelFabLayer(
-            onExport: controller.filteredList.isEmpty ? null : () => _export(context),
-            selectedCount: controller.selectedItems.length,
-            child: AppPageBody(
-            child: Obx(() {
-              final rows = controller.filteredList.toList();
-              return Column(
-                children: [
-                  _toolbar(context),
-                  const SizedBox(height: 12),
-                  Expanded(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Expanded(flex: 6, child: _table(rows)),
-                        const SizedBox(width: 16),
-                        Expanded(flex: 4, child: _previewPane(rows)),
-                      ],
-                    ),
-                  ),
-                ],
-              );
-            }),
+        Obx(
+          () => AppPageHeader(
+            icon: Icons.qr_code_2_rounded,
+            title: 'Étiquettes',
+            subtitle: Text(
+              '${fmtNum(controller.filteredList.length)} étiquettes · ${fmtNum(_selected.length)} sélectionnée(s)',
+            ),
+            searchController: controller.searchCtrl,
+            searchHint: 'Rechercher produit, ID...',
+            onSearchChanged: controller.onSearchChanged,
+            onSearchSubmitted: controller.onSearchChanged,
+            onRefresh: controller.fetchGestqr,
+            refreshing: controller.isLoading.value,
           ),
-          )),
+        ),
+        Expanded(
+          child: Obx(
+            () => AppExcelFabLayer(
+              onExport: controller.filteredList.isEmpty ? null : () => _export(context),
+              selectedCount: controller.selectedItems.length,
+              child: AppPageBody(
+                child: Obx(() {
+                  final rows = controller.filteredList.toList();
+                  return Column(
+                    children: [
+                      _toolbar(context),
+                      const SizedBox(height: 12),
+                      Expanded(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(flex: 6, child: _table(rows)),
+                            const SizedBox(width: 16),
+                            Expanded(flex: 4, child: _previewPane(rows)),
+                          ],
+                        ),
+                      ),
+                    ],
+                  );
+                }),
+              ),
+            ),
+          ),
         ),
       ],
     );
@@ -143,7 +150,11 @@ class GestqrPage extends StatelessWidget {
       columns: _columns,
       rowCount: rows.length,
       loading: controller.isLoading.value,
-      empty: const AppEmptyState(icon: Icons.qr_code_2_rounded, title: 'Aucune étiquette', message: 'Ajustez les filtres puis actualisez.'),
+      empty: const AppEmptyState(
+        icon: Icons.qr_code_2_rounded,
+        title: 'Aucune étiquette',
+        message: 'Ajustez les filtres puis actualisez.',
+      ),
       leadingHeader: Checkbox(
         tristate: true,
         value: allSelected ? true : (someSelected ? null : false),
@@ -163,10 +174,10 @@ class GestqrPage extends StatelessWidget {
       onRowTap: (i) => _focused.value = rows[i],
       footer: Row(
         children: [
-          Text('${rows.length} étiquettes', style: AppText.muted),
+          Text('${fmtNum(rows.length)} étiquettes', style: AppText.muted),
           const Spacer(),
           if (_selected.isNotEmpty)
-            TextButton(onPressed: _selected.clear, child: Text('Désélectionner (${_selected.length})')),
+            TextButton(onPressed: _selected.clear, child: Text('Désélectionner (${fmtNum(_selected.length)})')),
         ],
       ),
       cellsBuilder: (context, i) {
@@ -184,7 +195,8 @@ class GestqrPage extends StatelessWidget {
 
   Widget _previewPane(List<Gestqr> rows) {
     final selectedItems = rows.where((g) => _selected.contains(_key(g))).toList();
-    final preview = _focused.value ?? (selectedItems.isNotEmpty ? selectedItems.first : (rows.isNotEmpty ? rows.first : null));
+    final preview =
+        _focused.value ?? (selectedItems.isNotEmpty ? selectedItems.first : (rows.isNotEmpty ? rows.first : null));
 
     return Container(
       decoration: BoxDecoration(
@@ -234,19 +246,23 @@ class GestqrPage extends StatelessWidget {
   }
 
   Widget _infoRow(String k, Widget v) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 5),
-        child: Row(
-          children: [
-            SizedBox(width: 110, child: Text(k, style: AppText.muted)),
-            Expanded(child: Align(alignment: Alignment.centerLeft, child: v)),
-          ],
+    padding: const EdgeInsets.symmetric(vertical: 5),
+    child: Row(
+      children: [
+        SizedBox(width: 110, child: Text(k, style: AppText.muted)),
+        Expanded(
+          child: Align(alignment: Alignment.centerLeft, child: v),
         ),
-      );
+      ],
+    ),
+  );
 
   Future<void> _export(BuildContext context) {
     final c = controller;
     final user = c.userController.users.firstWhereOrNull((x) => x.usrNo == c.selectedUsrNo.value)?.usrNom;
-    final lemp = c.lemplacementController.lemplacements.firstWhereOrNull((x) => x.lempNo == c.selectedLempNo.value)?.lempNom;
+    final lemp = c.lemplacementController.lemplacements
+        .firstWhereOrNull((x) => x.lempNo == c.selectedLempNo.value)
+        ?.lempNom;
     return runExcelExport(
       context,
       defaultFileName: Get.find<SettingsController>().exportFileName(
@@ -283,13 +299,17 @@ class _LabelPreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget box(String t) => Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(width: 10, height: 10, decoration: BoxDecoration(border: Border.all(color: AppColor.slate700))),
-            const SizedBox(width: 4),
-            Text(t, style: const TextStyle(fontSize: 11, color: AppColor.slate700)),
-          ],
-        );
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 10,
+          height: 10,
+          decoration: BoxDecoration(border: Border.all(color: AppColor.slate700)),
+        ),
+        const SizedBox(width: 4),
+        Text(t, style: const TextStyle(fontSize: 11, color: AppColor.slate700)),
+      ],
+    );
     return AspectRatio(
       aspectRatio: 5 / 3,
       child: Container(
@@ -298,7 +318,9 @@ class _LabelPreview extends StatelessWidget {
           color: Colors.white,
           borderRadius: BorderRadius.circular(6),
           border: Border.all(color: AppColor.borderStrong),
-          boxShadow: [BoxShadow(color: AppColor.slate900.withValues(alpha: 0.06), blurRadius: 10, offset: const Offset(0, 3))],
+          boxShadow: [
+            BoxShadow(color: AppColor.slate900.withValues(alpha: 0.06), blurRadius: 10, offset: const Offset(0, 3)),
+          ],
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,

@@ -1,3 +1,4 @@
+import 'package:invontaire_win/model/product.dart' show fmtNum;
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -256,7 +257,7 @@ class _UploadState extends State<Upload> {
               const SizedBox(width: 8),
               const Text('Colonnes du fichier CSV', style: AppText.bodyStrong),
               const SizedBox(width: 8),
-              Text('${headers.length} colonnes détectées', style: AppText.muted),
+              Text('${fmtNum(headers.length)} colonnes détectées', style: AppText.muted),
               const Spacer(),
               TextButton(onPressed: controller.applyDefaultMapping, child: const Text('Valeurs des paramètres')),
               const SizedBox(width: 8),
@@ -329,7 +330,7 @@ class _UploadState extends State<Upload> {
         AppKpiCard(
           icon: Icons.list_alt_rounded,
           label: 'Total',
-          value: '${reasons.length}',
+          value: fmtNum(reasons.length),
           selected: _filter == 'all' && reasons.isNotEmpty,
           onTap: reasons.isEmpty ? null : () => _setFilter('all'),
         ),
@@ -343,7 +344,7 @@ class _UploadState extends State<Upload> {
               'skipped' => 'Ignorés',
               _ => 'Échecs',
             },
-            value: '${count(e.key)}',
+            value: fmtNum(count(e.key)),
             selected: _filter == e.key,
             onTap: reasons.isEmpty ? null : () => _setFilter(_filter == e.key ? 'all' : e.key),
           ),
@@ -363,7 +364,7 @@ class _UploadState extends State<Upload> {
         message: controller.reasons.isEmpty ? "Sélectionnez un fichier CSV puis lancez l'import." : null,
       ),
       footer: Text(
-        controller.reasons.isEmpty ? 'En attente d’import' : '${rows.length} / ${controller.reasons.length} lignes',
+        controller.reasons.isEmpty ? 'En attente d’import' : '${fmtNum(rows.length)} / ${fmtNum(controller.reasons.length)} lignes',
         style: AppText.muted,
       ),
       cellsBuilder: (context, i) {

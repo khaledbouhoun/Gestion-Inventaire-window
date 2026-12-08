@@ -1,3 +1,4 @@
+import 'package:invontaire_win/model/product.dart' show fmtNum;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:invontaire_win/constant/color.dart';
@@ -172,7 +173,7 @@ class _ExportCard extends StatelessWidget {
               children: [
                 Text(type.title, style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(width: 8),
-                AppStatusBadge(label: '${enabled.length}/${type.columns.length} colonnes', tone: AppTone.primary),
+                AppStatusBadge(label: '${fmtNum(enabled.length)}/${fmtNum(type.columns.length)} colonnes', tone: AppTone.primary),
                 const Spacer(),
                 TextButton.icon(
                   onPressed: () => c.resetExport(type),

@@ -1,4 +1,4 @@
-import 'package:math_expressions/math_expressions.dart';
+import 'package:invontaire_win/functions/quantity_expression.dart';
 
 class Invontaire {
   int? invNo;
@@ -13,6 +13,17 @@ class Invontaire {
   String? invExp;
   double? invQte;
   DateTime? invDate;
+
+  /// Server revision: sent back as base_rev so a correction or deletion is
+  /// refused (409 stale_revision) if the line changed in the meantime.
+  int invRev = 1;
+
+  /// True once an administrator corrected the line.
+  bool invCorrected = false;
+
+  /// Deleted lines only (GET /invontaies?deleted=1).
+  DateTime? invDeletedAt;
+  String? invDeletedByNom;
 
   Invontaire({
     this.invNo,
@@ -43,6 +54,11 @@ class Invontaire {
     final rawQte = json['inv_qte'];
     invQte = rawQte is num ? rawQte.toDouble() : calculate(invExp);
     invDate = json['inv_date'] != null ? DateTime.tryParse(json['inv_date'].toString()) : null;
+    final rawRev = json['inv_rev'];
+    invRev = rawRev is num ? rawRev.toInt() : (int.tryParse('${rawRev ?? ''}') ?? 1);
+    invCorrected = json['inv_corrected'] == true || json['inv_corrected'] == 1;
+    invDeletedAt = json['inv_deleted_at'] != null ? DateTime.tryParse(json['inv_deleted_at'].toString())?.toLocal() : null;
+    invDeletedByNom = json['inv_deleted_by_nom'];
   }
 
   Map<String, dynamic> toJson() {
@@ -61,16 +77,7 @@ class Invontaire {
     return data;
   }
 
-  double calculate(String? expr) {
-    try {
-      Parser p = Parser();
-      Expression exp = p.parse(expr!);
-      ContextModel cm = ContextModel();
-      double eval = exp.evaluate(EvaluationType.REAL, cm);
-      return eval;
-    } catch (e) {
-      print("Evaluation Error: $e");
-      return 0.00;
-    }
-  }
+  /// Value of the expression when the server sent no quantity. Null (shown
+  /// as "—") when the expression is invalid: never a misleading 0.
+  double? calculate(String? expr) => evaluateQuantity(expr);
 }

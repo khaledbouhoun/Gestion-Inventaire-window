@@ -1,3 +1,4 @@
+import 'package:invontaire_win/class/delete_refusal.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:invontaire_win/class/crud.dart';
@@ -165,7 +166,7 @@ class PointageController extends GetxController {
 
         print("✅ Pointage deleted: ID $id");
       } else {
-        _showError('Failed to delete pointage: ${response.statusCode}');
+        _showError(deleteRefusalMessage('ce pointage', response.statusCode ?? 0, response.body));
       }
     } catch (e) {
       _showError('Error deleting pointage: $e');

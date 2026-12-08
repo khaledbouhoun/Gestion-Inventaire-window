@@ -19,10 +19,10 @@ void main() {
     });
   });
 
-  test('formatQte drops trailing zeros', () {
+  test('formatQte uses the French format and drops trailing zeros', () {
     expect(formatQte(5.0), '5');
-    expect(formatQte(2.5), '2.5');
-    expect(formatQte(1.25), '1.25');
+    expect(formatQte(2.5), '2,5');
+    expect(formatQte(1.25), '1,25');
   });
 
   test('Product.fromJson maps API fields and tolerates missing ones', () {
@@ -53,8 +53,9 @@ void main() {
       expect(inv.invDate, DateTime(2026, 1, 15, 10));
     });
 
-    test('invalid expression yields 0', () {
-      expect(Invontaire.fromJson({'inv_exp': '2*('}).invQte, 0.0);
+    test('invalid expression yields no quantity (null), never 0', () {
+      expect(Invontaire.fromJson({'inv_exp': '2*('}).invQte, isNull, reason: 'invalid expression: no misleading 0');
+      expect(Invontaire.fromJson({'inv_exp': '2,5*(4-1)'}).invQte, 7.5);
     });
   });
 

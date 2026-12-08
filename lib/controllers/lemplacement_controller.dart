@@ -1,3 +1,4 @@
+import 'package:invontaire_win/class/delete_refusal.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:invontaire_win/class/crud.dart';
@@ -170,7 +171,7 @@ class LemplacementController extends GetxController {
 
         print("✅ Location deleted: ID $id");
       } else {
-        _showError('Failed to delete location: ${response.statusCode}');
+        _showError(deleteRefusalMessage('cet emplacement', response.statusCode ?? 0, response.body));
       }
     } catch (e) {
       _showError('Error deleting location: $e');

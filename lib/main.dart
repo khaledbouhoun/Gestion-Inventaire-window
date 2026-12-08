@@ -15,6 +15,8 @@ import 'package:invontaire_win/controllers/gestqr_controller.dart';
 import 'package:invontaire_win/controllers/home_controller.dart';
 import 'package:invontaire_win/controllers/settings_controller.dart';
 import 'package:invontaire_win/view/home.dart';
+import 'package:invontaire_win/view/admin_login.dart';
+import 'package:invontaire_win/class/admin_session.dart';
 import 'package:invontaire_win/functions/app_snackbar.dart';
 
 // --- 1. MyServices (Async Dependency) ---
@@ -29,15 +31,23 @@ class MyServices extends GetxService {
 }
 
 // --- 2. Initial Bindings (Dependency Injection) ---
+// Only the core services: the controllers load server data in onInit, which
+// needs the administrator's token, so they are created after sign-in.
 class InitialBinding extends Bindings {
   @override
   void dependencies() {
     // Core Services/Dependencies
     Get.lazyPut(() => Get.find<MyServices>());
     Get.lazyPut(() => AppLink());
-    Get.lazyPut(() => Crud());
+    Get.lazyPut(() => Crud(), fenix: true);
+  }
+}
 
-    // Controllers
+/// Controllers of the back-office, created once an administrator signed in.
+class AdminBinding extends Bindings {
+  @override
+  void dependencies() {
+    if (Get.isRegistered<HomeController>()) return; // signed in again after expiry
     Get.put(SettingsController(), permanent: true);
     Get.put(LemplacementController(), permanent: true);
     Get.put(PointageController(), permanent: true);
@@ -51,11 +61,27 @@ class InitialBinding extends Bindings {
   }
 }
 
+/// Sign-in screen, shown at start and when the session expires.
+void showAdminLogin({String? message}) {
+  Get.offAll(() => AdminLoginPage(message: message, onLoggedIn: openBackOffice));
+}
+
+void openBackOffice() {
+  AdminBinding().dependencies();
+  Get.offAll(() => HomePage());
+}
+
 // --- 3. Main Function ---
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Initialize MyServices first since it's async
   await Get.putAsync(() => MyServices().init());
+
+  AdminSession.onExpired = () {
+    if (!AdminSession.isLoggedIn) return;
+    AdminSession.clear();
+    showAdminLogin(message: 'Session expirée : reconnectez-vous.');
+  };
 
   // Run the application
   runApp(const MyApp());
@@ -72,7 +98,7 @@ class MyApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       initialBinding: InitialBinding(),
       scaffoldMessengerKey: rootScaffoldMessengerKey,
-      home: HomePage(),
+      home: const AdminLoginPage(onLoggedIn: openBackOffice),
       theme:  AppTheme.lightTheme,
     );
   }

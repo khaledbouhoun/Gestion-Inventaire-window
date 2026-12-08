@@ -32,8 +32,8 @@ class ProductPage extends GetView<ProductController> {
               title: 'Articles',
               subtitle: Text(
                 controller.hasSearched.value
-                    ? '${controller.filteredProducts.length} résultats · ${controller.totalProducts.value} articles au total'
-                    : '${controller.products.length} / ${controller.totalProducts.value} articles chargés',
+                    ? '${fmtNum(controller.filteredProducts.length)} résultats · ${fmtNum(controller.totalProducts.value)} articles au total'
+                    : '${fmtNum(controller.products.length)} / ${fmtNum(controller.totalProducts.value)} articles chargés',
               ),
               searchController: controller.productNameController,
               searchHint: 'Recherche par code ou nom...',
@@ -163,7 +163,7 @@ class ProductPage extends GetView<ProductController> {
       children: [
         Text(
           controller.hasSearched.value
-              ? '${controller.filteredProducts.length} résultats de recherche'
+              ? '${fmtNum(controller.filteredProducts.length)} résultats de recherche'
               : 'Affichage de $loaded sur $total articles',
           style: AppText.muted.copyWith(fontFeatures: AppText.tabular),
         ),

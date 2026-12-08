@@ -8,24 +8,24 @@ enum AppTone { primary, success, warning, danger, info, neutral, violet }
 
 extension AppToneColors on AppTone {
   Color get fg => switch (this) {
-        AppTone.primary => AppColor.primaryDark,
-        AppTone.success => AppColor.success,
-        AppTone.warning => AppColor.warning,
-        AppTone.danger => AppColor.danger,
-        AppTone.info => AppColor.info,
-        AppTone.neutral => AppColor.neutral,
-        AppTone.violet => AppColor.violet,
-      };
+    AppTone.primary => AppColor.primaryDark,
+    AppTone.success => AppColor.success,
+    AppTone.warning => AppColor.warning,
+    AppTone.danger => AppColor.danger,
+    AppTone.info => AppColor.info,
+    AppTone.neutral => AppColor.neutral,
+    AppTone.violet => AppColor.violet,
+  };
 
   Color get bg => switch (this) {
-        AppTone.primary => AppColor.primarySoft,
-        AppTone.success => AppColor.successSoft,
-        AppTone.warning => AppColor.warningSoft,
-        AppTone.danger => AppColor.dangerSoft,
-        AppTone.info => AppColor.infoSoft,
-        AppTone.neutral => AppColor.neutralSoft,
-        AppTone.violet => AppColor.violetSoft,
-      };
+    AppTone.primary => AppColor.primarySoft,
+    AppTone.success => AppColor.successSoft,
+    AppTone.warning => AppColor.warningSoft,
+    AppTone.danger => AppColor.dangerSoft,
+    AppTone.info => AppColor.infoSoft,
+    AppTone.neutral => AppColor.neutralSoft,
+    AppTone.violet => AppColor.violetSoft,
+  };
 }
 
 /// Small rounded pill used for statuses, roles and categories.
@@ -52,10 +52,7 @@ class AppStatusBadge extends StatelessWidget {
     final fg = solid ? Colors.white : tone.fg;
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 8, vertical: solid ? 4 : 2),
-      decoration: BoxDecoration(
-        color: solid ? tone.fg : tone.bg,
-        borderRadius: BorderRadius.circular(6),
-      ),
+      decoration: BoxDecoration(color: solid ? tone.fg : tone.bg, borderRadius: BorderRadius.circular(6)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -112,12 +109,13 @@ class AppQuantityPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final v = value;
-    final effectiveTone = tone ??
+    final effectiveTone =
+        tone ??
         (v == null
             ? AppTone.neutral
             : v <= 0
-                ? AppTone.danger
-                : AppTone.neutral);
+            ? AppTone.danger
+            : AppTone.neutral);
     final sign = signed && v != null && v > 0 ? '+' : '';
     final text = v == null ? '—' : '${prefix ?? ''}$sign${formatQte(v)}';
 
@@ -128,9 +126,7 @@ class AppQuantityPill extends StatelessWidget {
         decoration: BoxDecoration(
           color: v == null ? AppColor.surfaceMuted : effectiveTone.bg,
           borderRadius: BorderRadius.circular(6),
-          border: Border.all(
-            color: v == null ? AppColor.border : effectiveTone.fg.withValues(alpha: 0.35),
-          ),
+          border: Border.all(color: v == null ? AppColor.border : effectiveTone.fg.withValues(alpha: 0.35)),
         ),
         child: Text(
           text,
@@ -158,8 +154,8 @@ class AppQuantityPill extends StatelessWidget {
           color: v == null
               ? AppColor.textMuted
               : effectiveTone == AppTone.neutral
-                  ? AppColor.textPrimary
-                  : effectiveTone.fg,
+              ? AppColor.textPrimary
+              : effectiveTone.fg,
           fontFeatures: AppText.tabular,
         ),
       ),
@@ -175,11 +171,6 @@ class AppCodeChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(
-      code,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: AppText.code,
-    );
+    return Text(code, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.number);
   }
 }
