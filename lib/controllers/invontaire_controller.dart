@@ -36,7 +36,7 @@ class InvontaireController extends GetxController {
   var deletedLines = <Invontaire>[].obs;
   var isLoadingDeleted = false.obs;
 
-  /// Line currently being corrected, deleted or restored (disables its buttons).
+  /// Line currently being deleted or restored (disables its buttons).
   var busyInvNo = Rxn<int>();
 
   // Filters
@@ -150,21 +150,12 @@ class InvontaireController extends GetxController {
   }
 
   // ------------------------------------------------------------
-  // Administrator actions: correct, delete, restore
+  // Administrator actions: delete, restore (no correction from the
+  // back-office: only the agent changes a count, from the phone).
   // ------------------------------------------------------------
-  // Every call sends base_rev: the server refuses (409) if the agent's phone
-  // changed the line since the list was loaded, so a correction never
-  // overwrites a newer count without the administrator seeing it.
-
-  /// Sets a new expression on [line]. Returns true when the server accepted it.
-  Future<bool> correctLine(Invontaire line, String expression) async {
-    return _lineAction(
-      line,
-      InventoryLineAction.correct,
-      () => crud.post('${AppLink.invontaire}/${line.invNo}', {'inv_exp': expression.trim(), 'base_rev': line.invRev}),
-      'Ligne corrigée',
-    );
-  }
+  // Delete sends base_rev: the server refuses (409) if the agent's phone
+  // changed the line since the list was loaded, so the administrator never
+  // deletes a newer count without having seen it.
 
   Future<bool> deleteLine(Invontaire line) {
     return _lineAction(
