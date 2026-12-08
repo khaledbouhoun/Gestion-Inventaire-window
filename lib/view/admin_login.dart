@@ -27,11 +27,42 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
   bool _hidden = true;
   String? _error;
 
+  /// Administrator names offered in the dropdown. null while loading or when
+  /// the server cannot give the list (older server, offline): the page then
+  /// falls back to typing the name.
+  List<String>? _admins;
+  String? _selectedAdmin;
+  bool _loadingAdmins = true;
+
   @override
   void initState() {
     super.initState();
     _error = widget.message;
+    _loadAdmins();
   }
+
+  Future<void> _loadAdmins() async {
+    List<String>? names;
+    try {
+      final res = await Get.find<Crud>().get(AppLink.admins);
+      final body = res.body;
+      if (res.statusCode == 200 && body is List) {
+        names = body
+            .map((x) => x is Map ? (x['usr_nom'] ?? '').toString() : '')
+            .where((n) => n.trim().isNotEmpty)
+            .toSet()
+            .toList();
+      }
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() {
+      _loadingAdmins = false;
+      _admins = (names == null || names.isEmpty) ? null : names;
+      if (_admins != null && _admins!.length == 1) _selectedAdmin = _admins!.first;
+    });
+  }
+
+  String get _userName => _admins != null ? (_selectedAdmin ?? '') : _name.text.trim();
 
   @override
   void dispose() {
@@ -48,7 +79,7 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
     });
     try {
       final res = await Get.find<Crud>().post(AppLink.login, {
-        'usr_nom': _name.text.trim(),
+        'usr_nom': _userName,
         'usr_pas': _password.text,
         'device_name': 'windows-${Platform.localHostname}',
       });
@@ -104,16 +135,33 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
                     const SizedBox(height: 4),
                     const Text('Connexion avec un compte administrateur.'),
                     const SizedBox(height: 20),
-                    TextFormField(
-                      controller: _name,
-                      decoration: const InputDecoration(labelText: 'Utilisateur', prefixIcon: Icon(Icons.person_outline)),
-                      validator: (v) => (v ?? '').trim().isEmpty ? 'Obligatoire' : null,
-                    ),
+                    if (_loadingAdmins)
+                      const InputDecorator(
+                        decoration: InputDecoration(labelText: 'Utilisateur', prefixIcon: Icon(Icons.person_outline)),
+                        child: LinearProgressIndicator(),
+                      )
+                    else if (_admins != null)
+                      DropdownButtonFormField<String>(
+                        initialValue: _selectedAdmin,
+                        isExpanded: true,
+                        decoration: const InputDecoration(labelText: 'Utilisateur', prefixIcon: Icon(Icons.person_outline)),
+                        items: [
+                          for (final n in _admins!) DropdownMenuItem(value: n, child: Text(n, overflow: TextOverflow.ellipsis)),
+                        ],
+                        onChanged: _busy ? null : (v) => setState(() => _selectedAdmin = v),
+                        validator: (v) => (v ?? '').isEmpty ? 'Obligatoire' : null,
+                      )
+                    else
+                      TextFormField(
+                        controller: _name,
+                        decoration: const InputDecoration(labelText: 'Utilisateur', prefixIcon: Icon(Icons.person_outline)),
+                        validator: (v) => (v ?? '').trim().isEmpty ? 'Obligatoire' : null,
+                      ),
                     const SizedBox(height: 12),
                     TextFormField(
                       controller: _password,
                       obscureText: _hidden,
-                      onFieldSubmitted: (_) => _busy ? null : _login(),
+                      onFieldSubmitted: (_) => _busy || _loadingAdmins ? null : _login(),
                       decoration: InputDecoration(
                         labelText: 'Mot de passe',
                         prefixIcon: const Icon(Icons.lock_outline),
@@ -130,7 +178,7 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
                     ],
                     const SizedBox(height: 20),
                     FilledButton(
-                      onPressed: _busy ? null : _login,
+                      onPressed: _busy || _loadingAdmins ? null : _login,
                       child: _busy
                           ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
                           : const Text('Se connecter'),

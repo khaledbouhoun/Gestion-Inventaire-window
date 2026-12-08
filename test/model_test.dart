@@ -73,4 +73,20 @@ void main() {
     expect(onlyP1.invFelP2, isNull);
     expect(onlyP1.invFelDiff, isNull);
   });
+
+  test('tables list the newest counting first, undated last', () {
+    Invontaire line(int no, String? date, {String prd = 'P', int pntg = 1}) =>
+        Invontaire(invNo: no, invPrdNo: prd, invPntgNo: pntg, invQte: 1, invDate: date == null ? null : DateTime.parse(date));
+
+    final lines = [line(1, '2026-12-01 08:00'), line(2, null), line(3, '2026-12-05 09:00'), line(4, '2026-12-05 09:00')]
+      ..sort(Invontaire.newestFirst);
+    expect(lines.map((x) => x.invNo), [4, 3, 1, 2]);
+
+    final old = InvontaireFiltering.fromInvontaires([line(1, '2026-11-01 10:00', prd: 'A')]);
+    final recent = InvontaireFiltering.fromInvontaires(
+        [line(2, '2026-11-02 10:00', prd: 'B'), line(3, '2026-12-07 10:00', prd: 'B', pntg: 2)]);
+    final undated = InvontaireFiltering.fromInvontaires([line(4, null, prd: 'C')]);
+    final rows = [undated, old, recent]..sort(InvontaireFiltering.newestFirst);
+    expect(rows.map((x) => x.invFelPrdNo), ['B', 'A', 'C']);
+  });
 }

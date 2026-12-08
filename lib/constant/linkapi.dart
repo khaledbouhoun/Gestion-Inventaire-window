@@ -15,6 +15,7 @@ class AppLink {
   static const String user = "$server/user"; // GET all users, POST register
   static const String login = "$server/user/login";
   static const String logout = "$server/user/logout";
+  static const String admins = "$server/user/admins"; // admin names (login dropdown)
 
   // ===============================
   // Product Endpoints
