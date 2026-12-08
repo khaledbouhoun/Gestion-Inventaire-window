@@ -159,6 +159,7 @@ class UploadController extends GetxController {
     selectedFilePath.value = null;
     selectedFileName.value = '';
     reasons.clear();
+    filteredReasons.clear();
     statusMessage.value = '';
     csvHeaders.clear();
     csvPreview.clear();

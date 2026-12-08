@@ -37,6 +37,14 @@ class _UploadState extends State<Upload> {
     'failed': ('Échec', AppTone.danger, Icons.error_outline_rounded),
   };
 
+  @override
+  void dispose() {
+    // Leaving the page forgets the file, its preview and the results: the
+    // next visit starts empty. An import still running is left to finish.
+    if (!controller.isLoading.value) controller.clearAll();
+    super.dispose();
+  }
+
   void _setFilter(String f) {
     setState(() => _filter = f);
     controller.filterReasons(f);
