@@ -45,5 +45,5 @@ Optional installer (Inno Setup 6):
 
 Sign in with an account that has the `admin` role
 (`php artisan inventory:set-role <name> admin` on the server). Check: lists,
-CSV import, a correction, and that deleting a product / emplacement / round
+CSV import, deleting and restoring an inventory line, and that deleting a product / emplacement / round
 still in use is refused with the French explanation.

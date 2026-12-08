@@ -5,7 +5,6 @@ import 'package:invontaire_win/constant/color.dart';
 import 'package:invontaire_win/constant/theme.dart';
 import 'package:invontaire_win/controllers/invontaire_controller.dart';
 import 'package:invontaire_win/controllers/product_controller.dart';
-import 'package:invontaire_win/functions/quantity_expression.dart';
 import 'package:invontaire_win/model/invontaire.dart';
 import 'package:invontaire_win/model/lemplacement.dart';
 import 'package:invontaire_win/model/pointage.dart';
@@ -29,7 +28,7 @@ class InvontairePage extends StatelessWidget {
     AppColumn.fixed('Pointage', 110),
     AppColumn('Agent', flex: 1, minWidth: 110),
     AppColumn.fixed('Date', 130),
-    AppColumn.center('Actions', width: 112),
+    AppColumn.center('Actions', width: 84),
   ];
 
   static const _deletedColumns = [
@@ -296,12 +295,6 @@ class InvontairePage extends StatelessWidget {
       children: [
         AppRowAction(icon: Icons.visibility_outlined, tooltip: 'Détails', onPressed: () => _details(it, stock)),
         AppRowAction(
-          icon: Icons.edit_outlined,
-          tooltip: 'Corriger la quantité',
-          color: AppColor.primary,
-          onPressed: busy ? null : () => _correct(it),
-        ),
-        AppRowAction(
           icon: Icons.delete_outline_rounded,
           tooltip: 'Supprimer la ligne',
           color: AppColor.danger,
@@ -356,81 +349,6 @@ class InvontairePage extends StatelessWidget {
         ];
       },
     );
-  }
-
-  /// Correction dialog: the administrator types a new expression; the
-  /// quantity is computed live, and Save stays disabled while it is invalid.
-  /// The server recomputes and checks it again.
-  Future<void> _correct(Invontaire it) async {
-    final ctrl = TextEditingController(text: it.invExp ?? '');
-    final preview = RxnDouble(evaluateQuantity(ctrl.text));
-    final saving = false.obs;
-    Future<void> save() async {
-      if (preview.value == null || saving.value) return;
-      saving.value = true;
-      final ok = await controller.correctLine(it, ctrl.text);
-      saving.value = false;
-      if (ok) Get.back();
-    }
-
-    await Get.dialog(AppDialog(
-      title: 'Corriger la quantité',
-      subtitle: '# ${it.invPrdNo ?? ''} · ${cleanDesignation(it.invPrdNom)}',
-      icon: Icons.edit_outlined,
-      actions: [
-        OutlinedButton(onPressed: Get.back, child: const Text('Annuler')),
-        Obx(() => ElevatedButton.icon(
-              onPressed: preview.value == null || saving.value ? null : save,
-              icon: saving.value
-                  ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Icon(Icons.check_rounded, size: 16),
-              label: const Text('Enregistrer la correction'),
-            )),
-      ],
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Agent : ${it.invUsrNom ?? '—'} · ${it.invLempNom ?? '—'} · ${it.invPntgNom ?? '—'}',
-            style: AppText.muted,
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              SizedBox(width: 130, child: Text('Valeur actuelle', style: AppText.muted)),
-              Text(it.invExp ?? '—', style: AppText.code),
-              const SizedBox(width: 8),
-              AppQuantityPill(value: it.invQte, tone: AppTone.neutral),
-            ],
-          ),
-          const SizedBox(height: 14),
-          AppFormField(
-            label: 'Nouvelle expression (ex. 24+24+12)',
-            child: TextField(
-              controller: ctrl,
-              autofocus: true,
-              onChanged: (v) => preview.value = evaluateQuantity(v),
-              onSubmitted: (_) => save(),
-              decoration: const InputDecoration(isDense: true, border: OutlineInputBorder()),
-            ),
-          ),
-          Obx(() => Row(
-                children: [
-                  SizedBox(width: 130, child: Text('Nouvelle quantité', style: AppText.muted)),
-                  preview.value == null
-                      ? Text('Expression invalide', style: AppText.body.copyWith(color: AppColor.danger))
-                      : AppQuantityPill(value: preview.value, tone: AppTone.primary),
-                ],
-              )),
-          const SizedBox(height: 12),
-          Text(
-            "La ligne sera marquée « corrigée ». Le téléphone de l'agent recevra la nouvelle valeur à sa prochaine synchronisation.",
-            style: AppText.muted,
-          ),
-        ],
-      ),
-    ));
-    ctrl.dispose();
   }
 
   Future<void> _delete(Invontaire it) async {
