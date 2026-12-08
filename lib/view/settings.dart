@@ -20,12 +20,20 @@ class SettingsPage extends StatelessWidget {
         const AppPageHeader(
           icon: Icons.settings_outlined,
           title: 'Paramètres',
-          subtitle: Text('Personnalisation des exports Excel et de l’import CSV · enregistré automatiquement'),
+          subtitle: Text('Type de client, exports Excel et import CSV · enregistré automatiquement'),
         ),
         Expanded(
           child: ListView(
             padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
             children: [
+              const _SectionTitle(
+                icon: Icons.storefront_outlined,
+                title: 'Type de client',
+                subtitle: 'Étiquettes QR générées par les employés, ou codes-barres déjà présents sur les produits',
+              ),
+              const SizedBox(height: 12),
+              _ClientModeCard(c: c),
+              const SizedBox(height: 24),
               const _SectionTitle(
                 icon: Icons.file_download_outlined,
                 title: 'Export Excel',
@@ -282,13 +290,19 @@ class _ImportCard extends StatelessWidget {
                   hint: SettingsController.defaultQteColumn,
                   onChanged: (v) => c.setImportColumns(qte: v),
                 ),
+                _SettingField(
+                  label: 'Code-barres (optionnel)',
+                  value: c.barcodeColumn.value,
+                  hint: 'ex. ean13 · vide = aucun',
+                  onChanged: (v) => c.setImportColumns(barcode: v),
+                ),
               ],
             ),
             const SizedBox(height: 12),
             Row(
               children: [
                 const Text('En-tête CSV attendu : ', style: AppText.muted),
-                Text('$code;$des;$qte', style: AppText.code),
+                Text('$code;$des;$qte${c.barcodeColumn.value.isEmpty ? '' : ';${c.barcodeColumn.value}'}', style: AppText.code),
               ],
             ),
             const SizedBox(height: 4),
@@ -296,6 +310,138 @@ class _ImportCard extends StatelessWidget {
               'Les colonnes peuvent aussi être choisies sur la page d’import après la sélection du fichier.',
               style: AppText.muted,
             ),
+          ],
+        );
+      }),
+    );
+  }
+}
+
+/// Client type, stored on the server and applied by every phone at its
+/// next refresh: QR mode shows "Génération Code QR"; barcode mode hides it
+/// and the phones find products by the barcode imported from the CSV.
+class _ClientModeCard extends StatefulWidget {
+  final SettingsController c;
+  const _ClientModeCard({required this.c});
+
+  @override
+  State<_ClientModeCard> createState() => _ClientModeCardState();
+}
+
+class _ClientModeCardState extends State<_ClientModeCard> {
+  SettingsController get c => widget.c;
+
+  @override
+  void initState() {
+    super.initState();
+    c.loadClientMode();
+  }
+
+  Future<void> _change(String mode) async {
+    if (mode == c.clientMode.value || c.clientModeBusy.value) return;
+    final toBarcode = mode == SettingsController.modeBarcode;
+    final ok = await Get.dialog<bool>(
+      AlertDialog(
+        title: Text(toBarcode ? 'Passer en mode code-barres ?' : 'Passer en mode QR ?'),
+        content: Text(
+          toBarcode
+              ? 'Les employés ne pourront plus générer de QR : l’onglet « Génération Code QR » disparaît de l’application mobile à la prochaine actualisation.\n\n'
+                  'Les articles sont retrouvés au scan grâce au code-barres importé (colonne Code-barres de l’import CSV).\n\n'
+                  'Les QR déjà générés sont conservés. Vous pourrez revenir au mode QR à tout moment.'
+              : 'L’onglet « Génération Code QR » réapparaît sur les téléphones à la prochaine actualisation. Les codes-barres importés restent utilisables au scan.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Get.back(result: false), child: const Text('Annuler')),
+          FilledButton(onPressed: () => Get.back(result: true), child: const Text('Confirmer')),
+        ],
+      ),
+    );
+    if (ok == true) await c.setClientMode(mode);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return _Card(
+      child: Obx(() {
+        final mode = c.clientMode.value;
+        final busy = c.clientModeBusy.value;
+        final error = c.clientModeError.value;
+        Widget option(String value, IconData icon, String title, String text) {
+          final selected = mode == value;
+          return Expanded(
+            child: InkWell(
+              borderRadius: BorderRadius.circular(10),
+              onTap: busy || mode == null ? null : () => _change(value),
+              child: Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: selected ? AppColor.primarySoft : AppColor.surface,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: selected ? AppColor.primary : AppColor.border, width: selected ? 1.5 : 1),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(icon, color: selected ? AppColor.primaryDark : AppColor.textSecondary),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Text(title, style: AppText.bodyStrong),
+                              if (selected) ...[
+                                const SizedBox(width: 8),
+                                const AppStatusBadge(label: 'Actif', tone: AppTone.success, icon: Icons.check_rounded),
+                              ],
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Text(text, style: AppText.muted),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                option(
+                  SettingsController.modeQr,
+                  Icons.qr_code_2_rounded,
+                  'QR (génération)',
+                  'Les employés génèrent et impriment les étiquettes QR depuis le téléphone, puis les scannent.',
+                ),
+                const SizedBox(width: 12),
+                option(
+                  SettingsController.modeBarcode,
+                  Icons.barcode_reader,
+                  'Code-barres existant',
+                  'Pas de génération QR sur le téléphone. Les articles sont scannés avec leur code-barres importé du CSV.',
+                ),
+              ],
+            ),
+            if (busy || error != null) const SizedBox(height: 12),
+            if (busy) const LinearProgressIndicator(minHeight: 2),
+            if (error != null)
+              Row(
+                children: [
+                  Expanded(child: Text(error, style: const TextStyle(color: AppColor.danger))),
+                  TextButton.icon(
+                    onPressed: c.loadClientMode,
+                    icon: const Icon(Icons.refresh_rounded, size: 16),
+                    label: const Text('Réessayer'),
+                  ),
+                ],
+              ),
           ],
         );
       }),

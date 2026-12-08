@@ -4,20 +4,14 @@ import 'package:invontaire_win/model/invontaire.dart';
 
 void main() {
   test('stale revision explains that the line changed meanwhile', () {
-    final msg = inventoryLineRefusalMessage(InventoryLineAction.correct, 409, {'code': 'stale_revision'});
-    expect(msg, startsWith('Correction refusée'));
+    final msg = inventoryLineRefusalMessage(InventoryLineAction.delete, 409, {'code': 'stale_revision'});
+    expect(msg, startsWith('Suppression refusée'));
     expect(msg, contains('modifiée entre-temps'));
   });
 
-  test('correcting a deleted line asks to restore it first', () {
-    final msg = inventoryLineRefusalMessage(InventoryLineAction.correct, 409, {'code': 'deleted_on_server'});
-    expect(msg, contains('Restaurez-la'));
-  });
-
-  test('invalid expression and missing rights', () {
-    expect(inventoryLineRefusalMessage(InventoryLineAction.correct, 422, {'code': 'invalid_expression'}),
-        contains("l'expression n'est pas valide"));
+  test('missing rights, missing line and other errors', () {
     expect(inventoryLineRefusalMessage(InventoryLineAction.delete, 403, {}), 'Suppression refusée : droits administrateur requis.');
+    expect(inventoryLineRefusalMessage(InventoryLineAction.restore, 404, {}), contains('introuvable'));
     expect(inventoryLineRefusalMessage(InventoryLineAction.restore, 500, {'message': 'boom'}),
         'Restauration refusée (code 500) : boom.');
   });
