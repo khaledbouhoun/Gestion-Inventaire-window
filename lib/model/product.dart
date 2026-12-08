@@ -25,11 +25,14 @@ class Product {
   final String prdqr;
   final double? prdQte;
 
-  Product({required this.prdNo, required this.prdNom, required this.prdqr, this.prdQte});
+  /// Barcode already on the product (barcode clients), imported from the CSV.
+  final String? prdBarcode;
+
+  Product({required this.prdNo, required this.prdNom, required this.prdqr, this.prdQte, this.prdBarcode});
 
   /// Convert Product to JSON for API requests
   Map<String, dynamic> toJson() {
-    return {'prd_no': prdNo, 'prd_nom': prdNom, 'prdqr': prdqr, 'prd_qte': prdQte};
+    return {'prd_no': prdNo, 'prd_nom': prdNom, 'prdqr': prdqr, 'prd_qte': prdQte, 'prd_barcode': prdBarcode};
   }
 
   /// Create Product from JSON response
@@ -39,6 +42,12 @@ class Product {
       prdNom: json['prd_nom'] ?? '',
       prdqr: json['prdqr'] ?? '',
       prdQte: parseQte(json['prd_qte']),
+      prdBarcode: _barcode(json['prd_barcode']),
     );
+  }
+
+  static String? _barcode(dynamic v) {
+    final s = v?.toString().trim() ?? '';
+    return s.isEmpty ? null : s;
   }
 }
