@@ -212,7 +212,8 @@ class InvontaireFilteringController extends GetxController {
       final grouped = groupBy(filtered, (Invontaire x) => x.invPrdNo ?? "_");
 
       // Convert to InvontaireFiltering
-      invontaireFilterings.value = grouped.values.map((list) => InvontaireFiltering.fromInvontaires(list)).toList();
+      invontaireFilterings.value = grouped.values.map((list) => InvontaireFiltering.fromInvontaires(list)).toList()
+        ..sort(InvontaireFiltering.newestFirst);
 
       _filterLocalData();
     } catch (e) {

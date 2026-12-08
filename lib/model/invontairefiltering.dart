@@ -51,6 +51,25 @@ class InvontaireFiltering {
     }
   }
 
+  /// Date of the most recent counting line of this product (null if none dated).
+  DateTime? get latestDate {
+    DateTime? best;
+    for (final x in [...?invFelListInvP1, ...?invFelListInvP2]) {
+      final d = x.invDate;
+      if (d != null && (best == null || d.isAfter(best))) best = d;
+    }
+    return best;
+  }
+
+  /// Table order: product with the most recent counting first; undated last.
+  static int newestFirst(InvontaireFiltering a, InvontaireFiltering b) {
+    final da = a.latestDate, db = b.latestDate;
+    if (da == null && db == null) return 0;
+    if (da == null) return 1;
+    if (db == null) return -1;
+    return db.compareTo(da);
+  }
+
   double? _sum(List<Invontaire>? list) {
     if (list == null || list.isEmpty) return null;
     return list.fold(0.0, (sum, item) => sum! + (item.invQte ?? 0));

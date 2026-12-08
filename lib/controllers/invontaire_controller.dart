@@ -137,7 +137,9 @@ class InvontaireController extends GetxController {
       // never the previous results.
       final body = res.body;
       invontaires.assignAll(
-        res.statusCode == 200 && body is List ? body.map((x) => Invontaire.fromJson(x)) : const <Invontaire>[],
+        res.statusCode == 200 && body is List
+            ? (body.map((x) => Invontaire.fromJson(x)).toList()..sort(Invontaire.newestFirst))
+            : const <Invontaire>[],
       );
       _filterLocalData();
     } catch (e) {

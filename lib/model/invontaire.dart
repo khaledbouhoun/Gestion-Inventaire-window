@@ -25,6 +25,21 @@ class Invontaire {
   DateTime? invDeletedAt;
   String? invDeletedByNom;
 
+  /// Table order: newest counting first (by date, then by line number);
+  /// lines without a date go last.
+  static int newestFirst(Invontaire a, Invontaire b) {
+    final da = a.invDate, db = b.invDate;
+    if (da != null && db != null) {
+      final c = db.compareTo(da);
+      if (c != 0) return c;
+    } else if (da != null) {
+      return -1;
+    } else if (db != null) {
+      return 1;
+    }
+    return (b.invNo ?? 0).compareTo(a.invNo ?? 0);
+  }
+
   Invontaire({
     this.invNo,
     this.invLempNo,
