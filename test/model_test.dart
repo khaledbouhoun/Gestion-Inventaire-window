@@ -19,10 +19,10 @@ void main() {
     });
   });
 
-  test('formatQte drops trailing zeros', () {
+  test('formatQte uses the French format and drops trailing zeros', () {
     expect(formatQte(5.0), '5');
-    expect(formatQte(2.5), '2.5');
-    expect(formatQte(1.25), '1.25');
+    expect(formatQte(2.5), '2,5');
+    expect(formatQte(1.25), '1,25');
   });
 
   test('Product.fromJson maps API fields and tolerates missing ones', () {
