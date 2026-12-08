@@ -32,6 +32,10 @@ class UploadController extends GetxController {
   final RxString codeColumn = ''.obs;
   final RxString designationColumn = ''.obs;
   final RxString qteColumn = ''.obs;
+  final RxString barcodeColumn = ''.obs;
+
+  /// Server warnings of the last import (e.g. barcode column not found).
+  final RxList<String> warnings = <String>[].obs;
 
   SettingsController get _settings => Get.find<SettingsController>();
 
@@ -73,6 +77,7 @@ class UploadController extends GetxController {
     codeColumn.value = _match(_settings.codeColumn.value);
     designationColumn.value = _match(_settings.designationColumn.value);
     qteColumn.value = _match(_settings.qteColumn.value);
+    barcodeColumn.value = _settings.barcodeColumn.value.isEmpty ? '' : _match(_settings.barcodeColumn.value);
   }
 
   bool get mappingComplete =>
@@ -84,6 +89,7 @@ class UploadController extends GetxController {
       code: codeColumn.value.isEmpty ? null : codeColumn.value,
       designation: designationColumn.value.isEmpty ? null : designationColumn.value,
       qte: qteColumn.value.isEmpty ? null : qteColumn.value,
+      barcode: barcodeColumn.value,
     );
     showAppSnackbar('Paramètres', 'Correspondance des colonnes enregistrée');
   }
@@ -159,6 +165,8 @@ class UploadController extends GetxController {
     codeColumn.value = '';
     designationColumn.value = '';
     qteColumn.value = '';
+    barcodeColumn.value = '';
+    warnings.clear();
   }
 
   /// Import a single product to the API
@@ -166,6 +174,7 @@ class UploadController extends GetxController {
   Future<void> import() async {
     try {
       reasons.clear();
+      warnings.clear();
       statusMessage.value = 'Importing product...';
       isLoading.value = true;
       // Ensure we have a selected file before attempting import
@@ -183,6 +192,9 @@ class UploadController extends GetxController {
         'designation_column': pick(designationColumn.value, _settings.designationColumn.value),
         'qte_column': pick(qteColumn.value, _settings.qteColumn.value),
       };
+      // Barcode column: only when one is chosen (empty = none, never guessed).
+      final barcode = csvHeaders.isEmpty ? _settings.barcodeColumn.value : barcodeColumn.value;
+      if (barcode.trim().isNotEmpty) fields['barcode_column'] = barcode.trim().toLowerCase();
 
       var response = await crud.import(AppLink.importProducts, File(path), fields: fields);
 
@@ -208,6 +220,8 @@ class UploadController extends GetxController {
               .map((json) => Reason.fromJson(json))
               .toList();
           filterReasons('all');
+          final w = response.body['warnings'];
+          if (w is List) warnings.assignAll(w.map((e) => e.toString()));
           statusMessage.value = 'Import successful';
         } else {
           _showError('Import returned invalid response format');

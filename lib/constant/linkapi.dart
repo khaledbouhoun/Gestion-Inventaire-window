@@ -17,6 +17,11 @@ class AppLink {
   static const String logout = "$server/user/logout";
 
   // ===============================
+  // Client settings (client_mode: qr | barcode)
+  // ===============================
+  static const String settings = "$server/settings"; // GET read, POST (admin) change
+
+  // ===============================
   // Product Endpoints
   // ===============================
   static const String products = "$server/products"; // GET list or POST create

@@ -1,4 +1,6 @@
 import 'package:get/get.dart';
+import 'package:invontaire_win/class/crud.dart';
+import 'package:invontaire_win/constant/linkapi.dart';
 import 'package:invontaire_win/main.dart' show MyServices;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -70,6 +72,10 @@ class SettingsController extends GetxController {
   static const defaultDesignationColumn = 'designation';
   static const defaultQteColumn = 'qte';
 
+  /// Client types (stored on the server, shared by every phone).
+  static const modeQr = 'qr';
+  static const modeBarcode = 'barcode';
+
   SharedPreferences get _prefs => Get.find<MyServices>().sharedPreferences;
 
   // Export settings, per type.
@@ -84,6 +90,15 @@ class SettingsController extends GetxController {
   final codeColumn = defaultCodeColumn.obs;
   final designationColumn = defaultDesignationColumn.obs;
   final qteColumn = defaultQteColumn.obs;
+
+  /// Header of the barcode column; empty = no barcode imported.
+  final barcodeColumn = ''.obs;
+
+  // Client type (server setting). Null until read from the server.
+  final clientMode = Rx<String?>(null);
+  final clientModeBusy = false.obs;
+  final clientModeError = Rx<String?>(null);
+  bool get barcodeMode => clientMode.value == modeBarcode;
 
   @override
   void onInit() {
@@ -102,6 +117,54 @@ class SettingsController extends GetxController {
     codeColumn.value = _prefs.getString('import.code') ?? defaultCodeColumn;
     designationColumn.value = _prefs.getString('import.designation') ?? defaultDesignationColumn;
     qteColumn.value = _prefs.getString('import.qte') ?? defaultQteColumn;
+    barcodeColumn.value = _prefs.getString('import.barcode') ?? '';
+  }
+
+  // ---------------- Client type (server) ----------------
+
+  /// Reads the client type from the server (GET /api/settings).
+  Future<void> loadClientMode() async {
+    clientModeBusy.value = true;
+    clientModeError.value = null;
+    try {
+      final res = await Get.find<Crud>().get(AppLink.settings);
+      final body = res.body;
+      if (res.statusCode == 200 && body is Map) {
+        clientMode.value = body['client_mode'] == modeBarcode ? modeBarcode : modeQr;
+      } else if (res.statusCode == 404) {
+        clientModeError.value = 'Le serveur ne connaît pas encore ce réglage : mettez à jour l’API.';
+      } else {
+        clientModeError.value = 'Lecture impossible (HTTP ${res.statusCode}).';
+      }
+    } catch (e) {
+      clientModeError.value = 'Serveur injoignable : $e';
+    } finally {
+      clientModeBusy.value = false;
+    }
+  }
+
+  /// Changes the client type for every phone (POST /api/settings, admin).
+  /// Returns true when the server saved it.
+  Future<bool> setClientMode(String mode) async {
+    clientModeBusy.value = true;
+    clientModeError.value = null;
+    try {
+      final res = await Get.find<Crud>().post(AppLink.settings, {'client_mode': mode});
+      final body = res.body;
+      if (res.statusCode == 200 && body is Map) {
+        clientMode.value = body['client_mode'] == modeBarcode ? modeBarcode : modeQr;
+        return true;
+      }
+      clientModeError.value = res.statusCode == 403
+          ? 'Réservé aux administrateurs.'
+          : 'Enregistrement refusé (HTTP ${res.statusCode}).';
+      return false;
+    } catch (e) {
+      clientModeError.value = 'Serveur injoignable : $e';
+      return false;
+    } finally {
+      clientModeBusy.value = false;
+    }
   }
 
   // ---------------- Export ----------------
@@ -156,7 +219,11 @@ class SettingsController extends GetxController {
 
   // ---------------- Import ----------------
 
-  void setImportColumns({String? code, String? designation, String? qte}) {
+  void setImportColumns({String? code, String? designation, String? qte, String? barcode}) {
+    if (barcode != null) {
+      barcodeColumn.value = barcode.trim();
+      _prefs.setString('import.barcode', barcodeColumn.value);
+    }
     if (code != null) {
       codeColumn.value = code.trim();
       _prefs.setString('import.code', codeColumn.value);
@@ -175,5 +242,6 @@ class SettingsController extends GetxController {
         code: defaultCodeColumn,
         designation: defaultDesignationColumn,
         qte: defaultQteColumn,
+        barcode: '',
       );
 }

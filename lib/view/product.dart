@@ -18,6 +18,7 @@ class ProductPage extends GetView<ProductController> {
   static const _columns = [
     AppColumn.fixed('Code (#)', 140),
     AppColumn('Désignation', flex: 4, minWidth: 260),
+    AppColumn.fixed('Code-barres', 150),
     AppColumn.center('Qté Stock', width: 110),
     AppColumn.center('QR', width: 70),
     AppColumn.center('Actions', width: 120),
@@ -92,6 +93,7 @@ class ProductPage extends GetView<ProductController> {
                   return [
                     AppCodeChip(p.prdNo),
                     Text(cleanDesignation(p.prdNom), maxLines: 2, overflow: TextOverflow.ellipsis, style: AppText.bodyStrong),
+                    (p.prdBarcode ?? '').isEmpty ? const Text('—', style: AppText.muted) : AppCodeChip(p.prdBarcode!),
                     AppQuantityPill(value: p.prdQte),
                     InkWell(
                       onTap: () => _showQr(p),

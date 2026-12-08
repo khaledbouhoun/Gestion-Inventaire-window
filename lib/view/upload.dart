@@ -25,6 +25,7 @@ class _UploadState extends State<Upload> {
     AppColumn.fixed('ID', 140),
     AppColumn('Désignation', flex: 3, minWidth: 240),
     AppColumn.center('Qté', width: 90),
+    AppColumn.fixed('Code-barres', 150),
     AppColumn.center('Statut', width: 130),
     AppColumn('Détails', flex: 2, minWidth: 200),
   ];
@@ -62,6 +63,24 @@ class _UploadState extends State<Upload> {
                   Obx(() => controller.csvHeaders.isEmpty
                       ? const SizedBox.shrink()
                       : Padding(padding: const EdgeInsets.only(top: 12), child: _mappingPanel())),
+                  Obx(() => controller.warnings.isEmpty
+                      ? const SizedBox.shrink()
+                      : Container(
+                          margin: const EdgeInsets.only(top: 12),
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: AppColor.warningSoft,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: AppColor.warning),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.warning_amber_rounded, color: AppColor.warning),
+                              const SizedBox(width: 8),
+                              Expanded(child: Text(controller.warnings.join('\n'), style: AppText.body)),
+                            ],
+                          ),
+                        )),
                   const SizedBox(height: 12),
                   Obx(() => _kpis(controller.reasons.toList())),
                   const SizedBox(height: 12),
@@ -133,7 +152,8 @@ class _UploadState extends State<Upload> {
                           child: Text(
                             () {
                               final st = Get.find<SettingsController>();
-                              return '${st.codeColumn.value}, ${st.designationColumn.value}, ${st.qteColumn.value}';
+                              final bc = st.barcodeColumn.value;
+                              return '${st.codeColumn.value}, ${st.designationColumn.value}, ${st.qteColumn.value}${bc.isEmpty ? '' : ', $bc'}';
                             }(),
                             style: AppText.code,
                           ),
@@ -239,6 +259,7 @@ class _UploadState extends State<Upload> {
       'Code': headers.indexOf(controller.codeColumn.value),
       'Désignation': headers.indexOf(controller.designationColumn.value),
       'Quantité': headers.indexOf(controller.qteColumn.value),
+      'Code-barres': headers.indexOf(controller.barcodeColumn.value),
     };
 
     return Container(
@@ -276,8 +297,18 @@ class _UploadState extends State<Upload> {
               field('Code (prd_no)', controller.codeColumn),
               field('Désignation (prd_nom)', controller.designationColumn),
               field('Quantité (prd_qte)', controller.qteColumn, required: false),
+              // Existing barcode of the product (barcode clients): the
+              // phones scan it to find the product.
+              field('Code-barres (prd_barcode)', controller.barcodeColumn, required: false),
             ],
           ),
+          if (Get.find<SettingsController>().barcodeMode && controller.barcodeColumn.value.isEmpty) ...[
+            const SizedBox(height: 8),
+            const Text(
+              'Client en mode code-barres : choisissez la colonne Code-barres pour que les téléphones retrouvent les articles au scan.',
+              style: TextStyle(color: AppColor.warning, fontSize: 12.5),
+            ),
+          ],
           if (preview.isNotEmpty) ...[
             const SizedBox(height: 12),
             Container(
@@ -286,7 +317,7 @@ class _UploadState extends State<Upload> {
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Table(
-                columnWidths: const {0: FixedColumnWidth(160), 1: FlexColumnWidth(), 2: FixedColumnWidth(100)},
+                columnWidths: const {0: FixedColumnWidth(160), 1: FlexColumnWidth(), 2: FixedColumnWidth(100), 3: FixedColumnWidth(170)},
                 children: [
                   TableRow(
                     decoration: const BoxDecoration(color: AppColor.primarySoft),
@@ -374,6 +405,7 @@ class _UploadState extends State<Upload> {
           AppCodeChip(r.prdNo ?? '—'),
           Text(cleanDesignation(r.prdNom), maxLines: 2, overflow: TextOverflow.ellipsis, style: AppText.bodyStrong),
           AppQuantityPill(value: r.prdQte),
+          (r.prdBarcode ?? '').isEmpty ? const Text('—', style: AppText.muted) : AppCodeChip(r.prdBarcode!),
           AppStatusBadge(label: st?.$1 ?? (r.status ?? '—'), tone: st?.$2 ?? AppTone.neutral, icon: st?.$3),
           Tooltip(
             message: r.reason ?? '',
