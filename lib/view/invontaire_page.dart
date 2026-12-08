@@ -5,6 +5,7 @@ import 'package:invontaire_win/constant/color.dart';
 import 'package:invontaire_win/constant/theme.dart';
 import 'package:invontaire_win/controllers/invontaire_controller.dart';
 import 'package:invontaire_win/controllers/product_controller.dart';
+import 'package:invontaire_win/functions/quantity_expression.dart';
 import 'package:invontaire_win/model/invontaire.dart';
 import 'package:invontaire_win/model/lemplacement.dart';
 import 'package:invontaire_win/model/pointage.dart';
@@ -28,7 +29,20 @@ class InvontairePage extends StatelessWidget {
     AppColumn.fixed('Pointage', 110),
     AppColumn('Agent', flex: 1, minWidth: 110),
     AppColumn.fixed('Date', 130),
-    AppColumn.center('Actions', width: 70),
+    AppColumn.center('Actions', width: 112),
+  ];
+
+  static const _deletedColumns = [
+    AppColumn.fixed('Code', 120),
+    AppColumn('Désignation', flex: 3, minWidth: 220),
+    AppColumn.numeric('Qté Inventaire', width: 112),
+    AppColumn('Expression', flex: 1, minWidth: 110),
+    AppColumn('Emplacement', flex: 1, minWidth: 120),
+    AppColumn.fixed('Pointage', 110),
+    AppColumn('Agent', flex: 1, minWidth: 110),
+    AppColumn.fixed('Supprimée le', 130),
+    AppColumn('Par', flex: 1, minWidth: 100),
+    AppColumn.center('Restaurer', width: 90),
   ];
 
   @override
@@ -55,6 +69,16 @@ class InvontairePage extends StatelessWidget {
             selectedCount: controller.selectedItems.length,
             child: AppPageBody(
             child: Obx(() {
+              if (controller.showDeleted.value) {
+                return Column(
+                  children: [
+                    _toolbar(context),
+                    const SizedBox(height: 12),
+                    Expanded(child: _deletedTable()),
+                  ],
+                );
+              }
+              controller.busyInvNo.value; // rebuild the row buttons while an action runs
               final stock = _stockMap();
               final rows = controller.filteredList.toList();
               return Column(
@@ -134,6 +158,19 @@ class InvontairePage extends StatelessWidget {
   Widget _toolbar(BuildContext context) {
     final c = controller;
     return AppToolbar(
+      trailing: [
+        c.showDeleted.value
+            ? ElevatedButton.icon(
+                onPressed: c.toggleDeleted,
+                icon: const Icon(Icons.arrow_back_rounded, size: 16),
+                label: const Text('Retour aux comptages'),
+              )
+            : OutlinedButton.icon(
+                onPressed: c.toggleDeleted,
+                icon: const Icon(Icons.restore_from_trash_outlined, size: 16),
+                label: const Text('Lignes supprimées'),
+              ),
+      ],
       children: [
         AppFilterDropdown<Pointage>(
           icon: Icons.checklist_rtl_rounded,
@@ -188,7 +225,7 @@ class InvontairePage extends StatelessWidget {
             c.fetchInvontaire();
           },
         ),
-        if (c.hasActiveFilters)
+        if (c.hasActiveFilters && !c.showDeleted.value)
           TextButton.icon(
             onPressed: c.resetFilters,
             icon: const Icon(Icons.filter_alt_off_outlined, size: 16),
@@ -246,11 +283,168 @@ class InvontairePage extends StatelessWidget {
           AppStatusBadge(label: it.invPntgNom ?? '—', tone: it.invPntgNo == 2 ? AppTone.info : AppTone.neutral, dot: true),
           Text(it.invUsrNom ?? '—', overflow: TextOverflow.ellipsis, style: AppText.body),
           Text(formatDateTime(it.invDate), style: AppText.muted.copyWith(fontFeatures: AppText.tabular)),
-          AppRowAction(icon: Icons.visibility_outlined, tooltip: 'Détails', onPressed: () => _details(it, s)),
+          _rowActions(it, s),
         ];
       },
     );
   }
+
+  Widget _rowActions(Invontaire it, double? stock) {
+    final busy = controller.busyInvNo.value != null;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        AppRowAction(icon: Icons.visibility_outlined, tooltip: 'Détails', onPressed: () => _details(it, stock)),
+        AppRowAction(
+          icon: Icons.edit_outlined,
+          tooltip: 'Corriger la quantité',
+          color: AppColor.primary,
+          onPressed: busy ? null : () => _correct(it),
+        ),
+        AppRowAction(
+          icon: Icons.delete_outline_rounded,
+          tooltip: 'Supprimer la ligne',
+          color: AppColor.danger,
+          onPressed: busy ? null : () => _delete(it),
+        ),
+      ],
+    );
+  }
+
+  Widget _deletedTable() {
+    final c = controller;
+    final rows = c.deletedLines.toList();
+    final busy = c.busyInvNo.value != null;
+    return AppDataTable(
+      columns: _deletedColumns,
+      rowCount: rows.length,
+      loading: c.isLoadingDeleted.value,
+      empty: const AppEmptyState(
+        icon: Icons.delete_sweep_outlined,
+        title: 'Aucune ligne supprimée',
+        message: 'Les lignes supprimées par un administrateur apparaissent ici et peuvent être restaurées.',
+      ),
+      footer: Row(
+        children: [
+          Text('${fmtNum(rows.length)} ligne(s) supprimée(s)', style: AppText.muted),
+          const Spacer(),
+          TextButton.icon(
+            onPressed: c.fetchDeletedLines,
+            icon: const Icon(Icons.refresh_rounded, size: 16),
+            label: const Text('Actualiser'),
+          ),
+        ],
+      ),
+      cellsBuilder: (context, i) {
+        final it = rows[i];
+        return [
+          AppCodeChip(it.invPrdNo ?? '—'),
+          Text(cleanDesignation(it.invPrdNom), maxLines: 2, overflow: TextOverflow.ellipsis, style: AppText.bodyStrong),
+          AppQuantityPill(value: it.invQte, tone: AppTone.neutral),
+          Text(it.invExp ?? '—', overflow: TextOverflow.ellipsis, style: AppText.code),
+          Text(it.invLempNom ?? '—', overflow: TextOverflow.ellipsis, style: AppText.body),
+          AppStatusBadge(label: it.invPntgNom ?? '—', tone: AppTone.neutral, dot: true),
+          Text(it.invUsrNom ?? '—', overflow: TextOverflow.ellipsis, style: AppText.body),
+          Text(formatDateTime(it.invDeletedAt), style: AppText.muted.copyWith(fontFeatures: AppText.tabular)),
+          Text(it.invDeletedByNom ?? '—', overflow: TextOverflow.ellipsis, style: AppText.body),
+          AppRowAction(
+            icon: Icons.restore_rounded,
+            tooltip: 'Restaurer la ligne',
+            color: AppColor.success,
+            onPressed: busy ? null : () => _restore(it),
+          ),
+        ];
+      },
+    );
+  }
+
+  /// Correction dialog: the administrator types a new expression; the
+  /// quantity is computed live, and Save stays disabled while it is invalid.
+  /// The server recomputes and checks it again.
+  Future<void> _correct(Invontaire it) async {
+    final ctrl = TextEditingController(text: it.invExp ?? '');
+    final preview = RxnDouble(evaluateQuantity(ctrl.text));
+    final saving = false.obs;
+    Future<void> save() async {
+      if (preview.value == null || saving.value) return;
+      saving.value = true;
+      final ok = await controller.correctLine(it, ctrl.text);
+      saving.value = false;
+      if (ok) Get.back();
+    }
+
+    await Get.dialog(AppDialog(
+      title: 'Corriger la quantité',
+      subtitle: '# ${it.invPrdNo ?? ''} · ${cleanDesignation(it.invPrdNom)}',
+      icon: Icons.edit_outlined,
+      actions: [
+        OutlinedButton(onPressed: Get.back, child: const Text('Annuler')),
+        Obx(() => ElevatedButton.icon(
+              onPressed: preview.value == null || saving.value ? null : save,
+              icon: saving.value
+                  ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Icon(Icons.check_rounded, size: 16),
+              label: const Text('Enregistrer la correction'),
+            )),
+      ],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Agent : ${it.invUsrNom ?? '—'} · ${it.invLempNom ?? '—'} · ${it.invPntgNom ?? '—'}',
+            style: AppText.muted,
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              SizedBox(width: 130, child: Text('Valeur actuelle', style: AppText.muted)),
+              Text(it.invExp ?? '—', style: AppText.code),
+              const SizedBox(width: 8),
+              AppQuantityPill(value: it.invQte, tone: AppTone.neutral),
+            ],
+          ),
+          const SizedBox(height: 14),
+          AppFormField(
+            label: 'Nouvelle expression (ex. 24+24+12)',
+            child: TextField(
+              controller: ctrl,
+              autofocus: true,
+              onChanged: (v) => preview.value = evaluateQuantity(v),
+              onSubmitted: (_) => save(),
+              decoration: const InputDecoration(isDense: true, border: OutlineInputBorder()),
+            ),
+          ),
+          Obx(() => Row(
+                children: [
+                  SizedBox(width: 130, child: Text('Nouvelle quantité', style: AppText.muted)),
+                  preview.value == null
+                      ? Text('Expression invalide', style: AppText.body.copyWith(color: AppColor.danger))
+                      : AppQuantityPill(value: preview.value, tone: AppTone.primary),
+                ],
+              )),
+          const SizedBox(height: 12),
+          Text(
+            "La ligne sera marquée « corrigée ». Le téléphone de l'agent recevra la nouvelle valeur à sa prochaine synchronisation.",
+            style: AppText.muted,
+          ),
+        ],
+      ),
+    ));
+    ctrl.dispose();
+  }
+
+  Future<void> _delete(Invontaire it) async {
+    final ok = await AppDialog.confirmDelete(
+      title: 'Supprimer la ligne',
+      message: '${it.invPrdNo ?? ''} · ${cleanDesignation(it.invPrdNom)}\n'
+          'Quantité ${it.invExp ?? '—'} = ${formatQte(it.invQte ?? 0)} · Agent ${it.invUsrNom ?? '—'} · ${it.invLempNom ?? '—'}\n\n'
+          'La ligne disparaît des listes et du téléphone de l\'agent. '
+          'Vous pourrez la restaurer depuis « Lignes supprimées ».',
+    );
+    if (ok) await controller.deleteLine(it);
+  }
+
+  Future<void> _restore(Invontaire it) => controller.restoreLine(it);
 
   static Widget _ecartBadge(double? diff) {
     if (diff == null) return const AppStatusBadge(label: '—');
@@ -285,6 +479,8 @@ class InvontairePage extends StatelessWidget {
           row('Pointage', Text(it.invPntgNom ?? '—', style: AppText.body)),
           row('Agent', Text(it.invUsrNom ?? '—', style: AppText.body)),
           row('Date', Text(formatDateTime(it.invDate), style: AppText.body)),
+          if (it.invCorrected)
+            row('Correction', const AppStatusBadge(label: 'Corrigée par un administrateur', tone: AppTone.info)),
         ],
       ),
     ));

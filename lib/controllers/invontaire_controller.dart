@@ -3,12 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import 'package:invontaire_win/class/crud.dart';
+import 'package:invontaire_win/class/inventory_line_action.dart';
 import 'package:invontaire_win/constant/linkapi.dart';
 import 'package:invontaire_win/controllers/lemplacement_controller.dart';
 import 'package:invontaire_win/controllers/pointage_controller.dart';
 import 'package:invontaire_win/controllers/product_controller.dart';
 import 'package:invontaire_win/controllers/settings_controller.dart';
 import 'package:invontaire_win/controllers/user_controller.dart';
+import 'package:invontaire_win/functions/app_snackbar.dart';
 import 'package:invontaire_win/functions/excel_export.dart';
 import 'package:invontaire_win/model/invontaire.dart';
 
@@ -28,6 +30,14 @@ class InvontaireController extends GetxController {
   final selected = <String>{}.obs;
   static String keyOf(Invontaire x) => '${x.invNo}_${x.invPrdNo}_${x.invPntgNo}';
   List<Invontaire> get selectedItems => filteredList.where((x) => selected.contains(keyOf(x))).toList();
+
+  // Deleted lines view (administrators): GET /invontaies?deleted=1
+  var showDeleted = false.obs;
+  var deletedLines = <Invontaire>[].obs;
+  var isLoadingDeleted = false.obs;
+
+  /// Line currently being corrected, deleted or restored (disables its buttons).
+  var busyInvNo = Rxn<int>();
 
   // Filters
   final searchCtrl = TextEditingController();
@@ -137,6 +147,92 @@ class InvontaireController extends GetxController {
     } finally {
       isLoading.value = false;
     }
+  }
+
+  // ------------------------------------------------------------
+  // Administrator actions: correct, delete, restore
+  // ------------------------------------------------------------
+  // Every call sends base_rev: the server refuses (409) if the agent's phone
+  // changed the line since the list was loaded, so a correction never
+  // overwrites a newer count without the administrator seeing it.
+
+  /// Sets a new expression on [line]. Returns true when the server accepted it.
+  Future<bool> correctLine(Invontaire line, String expression) async {
+    return _lineAction(
+      line,
+      InventoryLineAction.correct,
+      () => crud.post('${AppLink.invontaire}/${line.invNo}', {'inv_exp': expression.trim(), 'base_rev': line.invRev}),
+      'Ligne corrigée',
+    );
+  }
+
+  Future<bool> deleteLine(Invontaire line) {
+    return _lineAction(
+      line,
+      InventoryLineAction.delete,
+      () => crud.delete('${AppLink.invontaire}/${line.invNo}?base_rev=${line.invRev}'),
+      'Ligne supprimée (restaurable depuis « Lignes supprimées »)',
+    );
+  }
+
+  Future<bool> restoreLine(Invontaire line) {
+    return _lineAction(
+      line,
+      InventoryLineAction.restore,
+      () => crud.post('${AppLink.invontaire}/${line.invNo}/restore', {}),
+      'Ligne restaurée',
+    );
+  }
+
+  Future<bool> _lineAction(
+    Invontaire line,
+    InventoryLineAction action,
+    Future<Response> Function() call,
+    String success,
+  ) async {
+    if (line.invNo == null || busyInvNo.value != null) return false;
+    busyInvNo.value = line.invNo;
+    var ok = false;
+    try {
+      final res = await call();
+      final status = res.statusCode ?? 0;
+      ok = status == 200;
+      if (ok) {
+        showAppSnackbar('Inventaire', success);
+      } else {
+        showAppSnackbar('Inventaire', inventoryLineRefusalMessage(action, status, res.body),
+            backgroundColor: Colors.red.shade700, duration: const Duration(seconds: 6));
+      }
+    } catch (e) {
+      showAppSnackbar('Inventaire', 'Erreur réseau : $e', backgroundColor: Colors.red.shade700);
+    } finally {
+      busyInvNo.value = null;
+    }
+    // Success or refusal (e.g. the line changed meanwhile): show the server's current state.
+    await fetchInvontaire();
+    if (showDeleted.value || action == InventoryLineAction.delete) await fetchDeletedLines();
+    return ok;
+  }
+
+  Future<void> fetchDeletedLines() async {
+    try {
+      isLoadingDeleted.value = true;
+      final res = await crud.get('${AppLink.invontaire}?deleted=1');
+      final body = res.body;
+      deletedLines.assignAll(
+        res.statusCode == 200 && body is List ? body.map((x) => Invontaire.fromJson(x)) : const <Invontaire>[],
+      );
+    } catch (e) {
+      print("Error fetching deleted lines: $e");
+      deletedLines.clear();
+    } finally {
+      isLoadingDeleted.value = false;
+    }
+  }
+
+  void toggleDeleted() {
+    showDeleted.value = !showDeleted.value;
+    if (showDeleted.value) fetchDeletedLines();
   }
 
   // ------------------------------------------------------------
