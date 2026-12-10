@@ -23,6 +23,8 @@ class Crud {
     'Accept': 'application/json',
     'X-API-KEY': _apiKey,
     if (AdminSession.isLoggedIn) 'Authorization': 'Bearer ${AdminSession.token}',
+    // Same token again: some hosts strip "Authorization" before PHP.
+    if (AdminSession.isLoggedIn) 'X-Authorization': 'Bearer ${AdminSession.token}',
   };
 
   static Response _answer(int status, dynamic body) {
@@ -177,7 +179,10 @@ class Crud {
       var request = http.MultipartRequest('POST', uri);
       request.headers['X-API-KEY'] = _apiKey;
       request.headers['Accept'] = 'application/json';
-      if (AdminSession.isLoggedIn) request.headers['Authorization'] = 'Bearer ${AdminSession.token}';
+      if (AdminSession.isLoggedIn) {
+        request.headers['Authorization'] = 'Bearer ${AdminSession.token}';
+        request.headers['X-Authorization'] = 'Bearer ${AdminSession.token}';
+      }
 
       // Extra form fields (e.g. CSV column mapping)
       request.fields.addAll(fields);
